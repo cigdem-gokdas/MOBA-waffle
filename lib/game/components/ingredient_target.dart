@@ -35,23 +35,25 @@ abstract class IngredientTarget extends TapTarget {
     paintArt(canvas, r);
     if (added) {
       canvas.drawRRect(
-          rr(r.deflate(2), 10),
-          Paint()
-            ..color = const Color(0xFF2E9E4F)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 5);
+        rr(r.deflate(2), 10),
+        Paint()
+          ..color = const Color(0xFF2E9E4F)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5,
+      );
       final c = Offset(r.right - 22, r.top + 22);
       canvas.drawCircle(c, 14, Paint()..color = const Color(0xFF2E9E4F));
       canvas.drawPath(
-          Path()
-            ..moveTo(c.dx - 7, c.dy)
-            ..lineTo(c.dx - 2, c.dy + 6)
-            ..lineTo(c.dx + 8, c.dy - 6),
-          Paint()
-            ..color = const Color(0xFFFFFFFF)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.5
-            ..strokeCap = StrokeCap.round);
+        Path()
+          ..moveTo(c.dx - 7, c.dy)
+          ..lineTo(c.dx - 2, c.dy + 6)
+          ..lineTo(c.dx + 8, c.dy - 6),
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round,
+      );
     }
   }
 

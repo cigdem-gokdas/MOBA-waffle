@@ -34,18 +34,19 @@ class WaffleGame extends FlameGame {
     GameSession? session,
     this.onSessionEnded,
     this.loadSprites = true,
-  })  : session = session ??
-            GameSession(
-              unlockedIds: unlockedIds ?? IngredientCatalog.defaultUnlockedIds,
-              random: random ?? Random(),
-            ),
-        super(
-          world: World(),
-          camera: CameraComponent.withFixedResolution(
-            width: GameConfig.logicalWidth,
-            height: GameConfig.logicalHeight,
-          ),
-        );
+  }) : session =
+           session ??
+           GameSession(
+             unlockedIds: unlockedIds ?? IngredientCatalog.defaultUnlockedIds,
+             random: random ?? Random(),
+           ),
+       super(
+         world: World(),
+         camera: CameraComponent.withFixedResolution(
+           width: GameConfig.logicalWidth,
+           height: GameConfig.logicalHeight,
+         ),
+       );
 
   final GameSession session;
   final void Function(RunStats stats)? onSessionEnded;
@@ -125,8 +126,7 @@ class WaffleGame extends FlameGame {
   void tapMachine(FxShake src) => _feedback(session.tapMachine(), src);
   void tapIngredient(String id, FxShake src) =>
       _feedback(session.tapIngredient(id), src);
-  void tapDrink(String id, FxShake src) =>
-      _feedback(session.tapDrink(id), src);
+  void tapDrink(String id, FxShake src) => _feedback(session.tapDrink(id), src);
   void trash(FxShake src) => _feedback(session.trash(), src);
   void serve(FxShake src) => _feedback(session.serve(), src);
   void selectCustomer(int id, FxShake src) =>

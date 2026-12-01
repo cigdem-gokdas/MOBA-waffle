@@ -11,10 +11,10 @@ import 'feedback_fx.dart';
 abstract class TapTarget extends PositionComponent
     with TapCallbacks, HasGameReference<WaffleGame>, FxShake {
   TapTarget(Rect rect)
-      : super(
-          position: Vector2(rect.left, rect.top),
-          size: Vector2(rect.width, rect.height),
-        );
+    : super(
+        position: Vector2(rect.left, rect.top),
+        size: Vector2(rect.width, rect.height),
+      );
 
   /// Rect in the position space of this component's parent.
   Rect get tapRect => Rect.fromLTWH(x, y, width, height);

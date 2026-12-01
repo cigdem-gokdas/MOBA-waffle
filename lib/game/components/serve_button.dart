@@ -15,16 +15,23 @@ class ServeButton extends TapTarget {
   void paintBody(Canvas canvas, Rect r) {
     final active = game.session.board.hasWaffle;
     canvas.drawRRect(
-        rr(r, 18),
-        Paint()
-          ..color = active ? const Color(0xFF2E9E4F) : const Color(0xFF7FA68A));
+      rr(r, 18),
+      Paint()
+        ..color = active ? const Color(0xFF2E9E4F) : const Color(0xFF7FA68A),
+    );
     canvas.drawRRect(
-        rr(r, 18),
-        Paint()
-          ..color = const Color(0xFF1B6B36)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5);
-    drawText(canvas, Tr.serve, r.center,
-        size: 32, color: const Color(0xFFFFFFFF));
+      rr(r, 18),
+      Paint()
+        ..color = const Color(0xFF1B6B36)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
+    );
+    drawText(
+      canvas,
+      Tr.serve,
+      r.center,
+      size: 32,
+      color: const Color(0xFFFFFFFF),
+    );
   }
 }

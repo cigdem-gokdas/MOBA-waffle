@@ -3,7 +3,11 @@ import '../models/order.dart';
 enum ValidationReason { missing, extra, wrongDrink }
 
 class ValidationResult {
-  const ValidationResult(this.reasons, {this.missing = const {}, this.extra = const {}});
+  const ValidationResult(
+    this.reasons, {
+    this.missing = const {},
+    this.extra = const {},
+  });
 
   final Set<ValidationReason> reasons;
   final Set<String> missing;
@@ -21,10 +25,14 @@ abstract final class OrderValidator {
   }) {
     final missing = order.extras.difference(boardExtras);
     final extra = boardExtras.difference(order.extras);
-    return ValidationResult({
-      if (missing.isNotEmpty) ValidationReason.missing,
-      if (extra.isNotEmpty) ValidationReason.extra,
-      if (order.drinkId != drinkId) ValidationReason.wrongDrink,
-    }, missing: missing, extra: extra);
+    return ValidationResult(
+      {
+        if (missing.isNotEmpty) ValidationReason.missing,
+        if (extra.isNotEmpty) ValidationReason.extra,
+        if (order.drinkId != drinkId) ValidationReason.wrongDrink,
+      },
+      missing: missing,
+      extra: extra,
+    );
   }
 }

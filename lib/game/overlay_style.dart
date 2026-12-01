@@ -49,9 +49,9 @@ void paintOverlay(Canvas canvas, String id, Rect area) {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5;
   Offset pt() => Offset(
-        area.center.dx + (rng.nextDouble() - 0.5) * area.width * 0.7,
-        area.center.dy + (rng.nextDouble() - 0.5) * area.height * 0.6,
-      );
+    area.center.dx + (rng.nextDouble() - 0.5) * area.width * 0.7,
+    area.center.dy + (rng.nextDouble() - 0.5) * area.height * 0.6,
+  );
   switch (item.category) {
     case IngredientCategory.fruit:
       for (var i = 0; i < 4; i++) {

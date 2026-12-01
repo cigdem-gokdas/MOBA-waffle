@@ -50,14 +50,21 @@ class OrderTicket extends TapTarget {
   /// Visual card height for this order: grows with the item rows, bottom
   /// anchored on the counter edge so the customer's face stays visible.
   double get cardHeight => min(
-      Layout.ticketH,
-      max(Layout.ticketMinVisualH,
-          Layout.ticketHeaderH + Layout.ticketRowPitch * itemIds.length + 6));
+    Layout.ticketH,
+    max(
+      Layout.ticketMinVisualH,
+      Layout.ticketHeaderH + Layout.ticketRowPitch * itemIds.length + 6,
+    ),
+  );
 
   @override
   void paintBody(Canvas canvas, Rect area) {
     final r = Rect.fromLTWH(
-        area.left, area.bottom - cardHeight, area.width, cardHeight);
+      area.left,
+      area.bottom - cardHeight,
+      area.width,
+      cardHeight,
+    );
     final isSelected = selected;
     final urgentNow = urgent && customer.status == CustomerStatus.waiting;
     final pulse = urgentNow ? 0.5 + 0.5 * sin(_t * 10) : 0.0;
@@ -73,14 +80,19 @@ class OrderTicket extends TapTarget {
     final borderColor = urgentNow
         ? Color.lerp(const Color(0xFFD62828), const Color(0xFFFF8A80), pulse)!
         : isSelected
-            ? const Color(0xFFFF9F1C)
-            : kWoodDark;
+        ? const Color(0xFFFF9F1C)
+        : kWoodDark;
     canvas.drawRRect(
-        rr(r.deflate(isSelected ? 4 : 1.5), 14),
-        Paint()
-          ..color = borderColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = isSelected ? 8 : urgentNow ? 6 : 3);
+      rr(r.deflate(isSelected ? 4 : 1.5), 14),
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isSelected
+            ? 8
+            : urgentNow
+            ? 6
+            : 3,
+    );
 
     // patience bar
     final frac = (remaining / GameConfig.patienceDuration).clamp(0.0, 1.0);
@@ -89,11 +101,12 @@ class OrderTicket extends TapTarget {
     final barColor = urgentNow
         ? Color.lerp(const Color(0xFFD62828), const Color(0xFFFF5252), pulse)!
         : frac > 0.5
-            ? const Color(0xFF2E9E4F)
-            : const Color(0xFFF4A300);
+        ? const Color(0xFF2E9E4F)
+        : const Color(0xFFF4A300);
     canvas.drawRRect(
-        rr(Rect.fromLTWH(bar.left, bar.top, bar.width * frac, bar.height), 6),
-        Paint()..color = barColor);
+      rr(Rect.fromLTWH(bar.left, bar.top, bar.width * frac, bar.height), 6),
+      Paint()..color = barColor,
+    );
 
     // item rows
     final icon = Layout.ticketIconSize;
@@ -105,7 +118,18 @@ class OrderTicket extends TapTarget {
         drawSpriteFit(canvas, s, iconRect);
       } else {
         canvas.drawCircle(
-            iconRect.center, icon / 2 - 2, Paint()..color = overlayColor(id));
+          iconRect.center,
+          icon / 2 - 2,
+          Paint()..color = overlayColor(id),
+        );
+        canvas.drawCircle(
+          iconRect.center,
+          icon / 2 - 2,
+          Paint()
+            ..color = const Color(0x66000000)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
       }
       final name = Tr.ingredientNames[id] ?? id;
       final textX = iconRect.right + 10;
@@ -116,17 +140,31 @@ class OrderTicket extends TapTarget {
         fs -= 1;
       }
       final h = measureText(name, fs).height;
-      drawText(canvas, name, Offset(textX, y + (icon - h) / 2),
-          size: fs, centered: false, maxWidth: maxW);
+      drawText(
+        canvas,
+        name,
+        Offset(textX, y + (icon - h) / 2),
+        size: fs,
+        centered: false,
+        maxWidth: maxW,
+      );
       y += Layout.ticketRowPitch;
     }
 
     if (isSelected) {
       final pill = Rect.fromCenter(
-          center: Offset(r.center.dx, r.top - 2), width: 112, height: 32);
+        center: Offset(r.center.dx, r.top - 2),
+        width: 112,
+        height: 32,
+      );
       canvas.drawRRect(rr(pill, 16), Paint()..color = const Color(0xFFFF9F1C));
-      drawText(canvas, Tr.selected, pill.center,
-          size: 22, color: const Color(0xFFFFFFFF));
+      drawText(
+        canvas,
+        Tr.selected,
+        pill.center,
+        size: 22,
+        color: const Color(0xFFFFFFFF),
+      );
     }
     canvas.restore();
   }

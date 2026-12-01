@@ -21,12 +21,15 @@ class OrderGenerator {
     final items = IngredientCatalog.unlocked(unlockedIds)
         .where((i) => i.orderable)
         .toList();
-    final sauces =
-        items.where((i) => i.category == IngredientCategory.sauce).toList();
+    final sauces = items
+        .where((i) => i.category == IngredientCategory.sauce)
+        .toList();
     final plain = items
-        .where((i) =>
-            i.category == IngredientCategory.fruit ||
-            i.category == IngredientCategory.topping)
+        .where(
+          (i) =>
+              i.category == IngredientCategory.fruit ||
+              i.category == IngredientCategory.topping,
+        )
         .toList();
     final drinks = items.where((i) => i.isDrink).toList();
 

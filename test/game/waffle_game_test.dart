@@ -6,11 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moba_waffle/data/game_config.dart';
 import 'package:moba_waffle/data/ingredient_catalog.dart';
 import 'package:moba_waffle/domain/session/game_session.dart';
-import 'package:moba_waffle/domain/models/customer_state.dart';
 import 'package:moba_waffle/domain/session/spawn_policy.dart';
 import 'package:moba_waffle/game/components/customer_slot.dart';
 import 'package:moba_waffle/game/components/drink_button.dart';
-import 'package:moba_waffle/game/components/order_ticket.dart';
 import 'package:moba_waffle/game/components/prep_countdown.dart';
 import 'package:moba_waffle/game/components/ingredient_bin.dart';
 import 'package:moba_waffle/game/components/sauce_bottle.dart';
@@ -32,16 +30,16 @@ Future<void> run(WaffleGame g, double seconds) async {
   }
 }
 
-void tap(TapTarget t) =>
-    t.onTapDown(createTapDownEvents(game: t.game));
+void tap(TapTarget t) => t.onTapDown(createTapDownEvents(game: t.game));
 
 T one<T extends TapTarget>(WaffleGame g, bool Function(T) test) =>
     g.world.children.query<T>().firstWhere(test);
 
 void main() {
   slotsTests();
-  testWithGame<WaffleGame>('locked ingredients have no components', makeGame,
-      (game) async {
+  testWithGame<WaffleGame>('locked ingredients have no components', makeGame, (
+    game,
+  ) async {
     await game.ready();
     final ids = <String>{
       ...game.world.children.query<IngredientBin>().map((b) => b.item.id),
@@ -58,24 +56,28 @@ void main() {
   });
 
   testWithGame<WaffleGame>(
-      'unlocking an item creates its component (data driven)',
-      () => makeGame(unlocked: {...IngredientCatalog.defaultUnlockedIds, 'kivi'}),
-      (game) async {
-    await game.ready();
-    expect(
+    'unlocking an item creates its component (data driven)',
+    () => makeGame(unlocked: {...IngredientCatalog.defaultUnlockedIds, 'kivi'}),
+    (game) async {
+      await game.ready();
+      expect(
         game.world.children.query<IngredientBin>().map((b) => b.item.id),
-        contains('kivi'));
-  });
+        contains('kivi'),
+      );
+    },
+  );
 
-  testWithGame<WaffleGame>('taps are ignored during prep', makeGame,
-      (game) async {
+  testWithGame<WaffleGame>('taps are ignored during prep', makeGame, (
+    game,
+  ) async {
     await game.ready();
     tap(game.world.children.query<WaffleMachine>().first);
     expect(game.session.machineStatus, MachineStatus.empty);
   });
 
-  testWithGame<WaffleGame>('machine tap then 4s shows cooked', makeGame,
-      (game) async {
+  testWithGame<WaffleGame>('machine tap then 4s shows cooked', makeGame, (
+    game,
+  ) async {
     await game.ready();
     await run(game, GameConfig.prepDuration);
     final machine = game.world.children.query<WaffleMachine>().first;
@@ -87,45 +89,53 @@ void main() {
     expect(machine.status, MachineStatus.cooked);
   });
 
-  testWithGame<WaffleGame>('board tap-to-add adds overlay; trash clears',
-      makeGame, (game) async {
-    await game.ready();
-    await run(game, GameConfig.prepDuration);
-    final machine = game.world.children.query<WaffleMachine>().first;
-    tap(machine);
-    await run(game, GameConfig.cookDuration);
-    tap(machine); // move to board
-    expect(game.session.board.hasWaffle, isTrue);
+  testWithGame<WaffleGame>(
+    'board tap-to-add adds overlay; trash clears',
+    makeGame,
+    (game) async {
+      await game.ready();
+      await run(game, GameConfig.prepDuration);
+      final machine = game.world.children.query<WaffleMachine>().first;
+      tap(machine);
+      await run(game, GameConfig.cookDuration);
+      tap(machine); // move to board
+      expect(game.session.board.hasWaffle, isTrue);
 
-    final muz = one<IngredientBin>(game, (b) => b.item.id == 'muz');
-    tap(muz);
-    expect(game.board.overlayIds, ['muz']);
-    tap(muz); // duplicate ignored (shake)
-    expect(game.board.overlayIds, ['muz']);
-    tap(one<SauceBottle>(game, (b) => b.item.id == 'cikolata_sos'));
-    expect(game.board.overlayIds, ['muz', 'cikolata_sos']);
-    tap(one<DrinkButton>(game, (b) => b.item.id == 'su'));
-    expect(game.session.selectedDrink, 'su');
+      final muz = one<IngredientBin>(game, (b) => b.item.id == 'muz');
+      tap(muz);
+      expect(game.board.overlayIds, ['muz']);
+      tap(muz); // duplicate ignored (shake)
+      expect(game.board.overlayIds, ['muz']);
+      tap(one<SauceBottle>(game, (b) => b.item.id == 'cikolata_sos'));
+      expect(game.board.overlayIds, ['muz', 'cikolata_sos']);
+      tap(one<DrinkButton>(game, (b) => b.item.id == 'su'));
+      expect(game.session.selectedDrink, 'su');
 
-    tap(game.world.children.query<TrashButton>().first);
-    expect(game.board.overlayIds, isEmpty);
-    expect(game.session.board.hasWaffle, isFalse);
-    expect(game.session.selectedDrink, isNull);
-  });
+      tap(game.world.children.query<TrashButton>().first);
+      expect(game.board.overlayIds, isEmpty);
+      expect(game.session.board.hasWaffle, isFalse);
+      expect(game.session.selectedDrink, isNull);
+    },
+  );
 
-  testWithGame<WaffleGame>('session end triggers callback once',
-      () => WaffleGame(
-          random: Random(1),
-          loadSprites: false,
-          onSessionEnded: (s) => ended++), (game) async {
-    await game.ready();
-    ended = 0;
-    await run(game, 181);
-    expect(ended, 1);
-  });
+  testWithGame<WaffleGame>(
+    'session end triggers callback once',
+    () => WaffleGame(
+      random: Random(1),
+      loadSprites: false,
+      onSessionEnded: (s) => ended++,
+    ),
+    (game) async {
+      await game.ready();
+      ended = 0;
+      await run(game, 181);
+      expect(ended, 1);
+    },
+  );
 
-  testWithGame<WaffleGame>('renders every state without throwing', makeGame,
-      (game) async {
+  testWithGame<WaffleGame>('renders every state without throwing', makeGame, (
+    game,
+  ) async {
     await game.ready();
     void draw() => game.render(Canvas(PictureRecorder()));
     draw(); // prep banner
@@ -156,13 +166,22 @@ void main() {
       final rects = Layout.tapRects(IngredientCatalog.defaultUnlockedIds);
       final e = rects.entries.toList();
       for (var i = 0; i < e.length; i++) {
-        expect(e[i].value.width, greaterThanOrEqualTo(GameConfig.minTapTarget),
-            reason: e[i].key);
-        expect(e[i].value.height, greaterThanOrEqualTo(GameConfig.minTapTarget),
-            reason: e[i].key);
+        expect(
+          e[i].value.width,
+          greaterThanOrEqualTo(GameConfig.minTapTarget),
+          reason: e[i].key,
+        );
+        expect(
+          e[i].value.height,
+          greaterThanOrEqualTo(GameConfig.minTapTarget),
+          reason: e[i].key,
+        );
         for (var j = i + 1; j < e.length; j++) {
-          expect(e[i].value.overlaps(e[j].value), isFalse,
-              reason: '${e[i].key} overlaps ${e[j].key}');
+          expect(
+            e[i].value.overlaps(e[j].value),
+            isFalse,
+            reason: '${e[i].key} overlaps ${e[j].key}',
+          );
         }
       }
     });
@@ -180,15 +199,22 @@ void main() {
       expect(Layout.ticketTextSize, greaterThanOrEqualTo(26));
       expect(Layout.ticketIconSize, greaterThanOrEqualTo(32));
       // a 5-row order (4 extras + drink) fits the ticket
-      expect(Layout.ticketHeaderH + 5 * Layout.ticketRowPitch,
-          lessThanOrEqualTo(Layout.ticketH));
+      expect(
+        Layout.ticketHeaderH + 5 * Layout.ticketRowPitch,
+        lessThanOrEqualTo(Layout.ticketH),
+      );
       // slots are side by side without overlap and inside the band
       for (var i = 0; i < 2; i++) {
         expect(Layout.slotRect(i).overlaps(Layout.slotRect(i + 1)), isFalse);
       }
-      expect(Layout.ticketRect(0).left, greaterThan(rects['kahve'] == null
-          ? Layout.kahveStation.right
-          : rects['kahve']!.right));
+      expect(
+        Layout.ticketRect(0).left,
+        greaterThan(
+          rects['kahve'] == null
+              ? Layout.kahveStation.right
+              : rects['kahve']!.right,
+        ),
+      );
       expect(Layout.ticketRect(2).right, lessThan(Layout.drinkRect(0).left));
       expect(Layout.ticketRect(0).top, greaterThanOrEqualTo(0));
       expect(Layout.ticketRect(0).bottom, lessThan(Layout.counterY));
@@ -207,7 +233,11 @@ void main() {
         final panel = Rect.fromLTWH(0, 0, p.width, p.height);
         for (final r in rects) {
           expect(panel.deflate(12).contains(r.topLeft), isTrue, reason: '$r');
-          expect(panel.deflate(12).contains(r.bottomRight), isTrue, reason: '$r');
+          expect(
+            panel.deflate(12).contains(r.bottomRight),
+            isTrue,
+            reason: '$r',
+          );
           expect(r.center.dx, closeTo(p.width / 2, 1e-6));
         }
         for (var i = 0; i < 2; i++) {
@@ -218,10 +248,15 @@ void main() {
 
     test('everything fits in the 1600x900 frame', () {
       const frame = Rect.fromLTWH(0, 0, Layout.width, Layout.height);
-      for (final e
-          in Layout.tapRects(IngredientCatalog.defaultUnlockedIds).entries) {
-        expect(frame.contains(e.value.topLeft) && frame.contains(e.value.bottomRight),
-            isTrue, reason: e.key);
+      for (final e in Layout.tapRects(
+        IngredientCatalog.defaultUnlockedIds,
+      ).entries) {
+        expect(
+          frame.contains(e.value.topLeft) &&
+              frame.contains(e.value.bottomRight),
+          isTrue,
+          reason: e.key,
+        );
       }
     });
   });
@@ -242,77 +277,87 @@ class _Script implements SpawnPolicy {
 }
 
 WaffleGame scriptedGame(List<double> times) => WaffleGame(
-      loadSprites: false,
-      session: GameSession(
-        unlockedIds: IngredientCatalog.defaultUnlockedIds,
-        random: Random(2),
-        spawnPolicy: _Script(times),
-      ),
-    );
+  loadSprites: false,
+  session: GameSession(
+    unlockedIds: IngredientCatalog.defaultUnlockedIds,
+    random: Random(2),
+    spawnPolicy: _Script(times),
+  ),
+);
 
 void slotsTests() {
-  testWithGame<WaffleGame>('three slots show customers with their own tickets',
-      () => scriptedGame([15, 16, 17, 60]), (game) async {
-    await game.ready();
-    await run(game, 17.5);
-    final slots = game.world.children.query<CustomerSlot>();
-    expect(slots, hasLength(3));
-    for (final s in slots) {
-      expect(s.shown, isNotNull);
-      expect(s.shown!.slot, s.index);
-    }
-    await run(game, 0.1);
-    final tickets = game.world.children
-        .query<CustomerSlot>()
-        .map((s) => s.ticket!)
-        .toList();
-    expect(tickets, hasLength(3));
-    // oldest (slot 0) is selected; tapping slot 2's ticket selects it
-    expect(tickets[0].selected, isTrue);
-    expect(tickets[2].selected, isFalse);
-    tap(tickets[2]);
-    expect(game.session.selectedCustomerId, tickets[2].customer.id);
-    expect(tickets[2].selected, isTrue);
-    expect(tickets[0].selected, isFalse);
-    // ticket rects sit exactly on the layout rects
-    for (var i = 0; i < 3; i++) {
-      expect(tickets[i].absolutePosition.x, Layout.ticketRect(i).left);
-      expect(tickets[i].size.x, Layout.ticketW);
-    }
-  });
+  testWithGame<WaffleGame>(
+    'three slots show customers with their own tickets',
+    () => scriptedGame([15, 16, 17, 60]),
+    (game) async {
+      await game.ready();
+      await run(game, 17.5);
+      final slots = game.world.children.query<CustomerSlot>();
+      expect(slots, hasLength(3));
+      for (final s in slots) {
+        expect(s.shown, isNotNull);
+        expect(s.shown!.slot, s.index);
+      }
+      await run(game, 0.1);
+      final tickets = game.world.children
+          .query<CustomerSlot>()
+          .map((s) => s.ticket!)
+          .toList();
+      expect(tickets, hasLength(3));
+      // oldest (slot 0) is selected; tapping slot 2's ticket selects it
+      expect(tickets[0].selected, isTrue);
+      expect(tickets[2].selected, isFalse);
+      tap(tickets[2]);
+      expect(game.session.selectedCustomerId, tickets[2].customer.id);
+      expect(tickets[2].selected, isTrue);
+      expect(tickets[0].selected, isFalse);
+      // ticket rects sit exactly on the layout rects
+      for (var i = 0; i < 3; i++) {
+        expect(tickets[i].absolutePosition.x, Layout.ticketRect(i).left);
+        expect(tickets[i].size.x, Layout.ticketW);
+      }
+    },
+  );
 
-  testWithGame<WaffleGame>('customers keep their slot; new one takes free slot',
-      () => scriptedGame([15, 16, 17, 40]), (game) async {
-    await game.ready();
-    await run(game, 17.5);
-    final slotComps = game.world.children.query<CustomerSlot>();
-    final ticket2 = slotComps[2].ticket;
-    final cust2 = slotComps[2].shown;
-    await run(game, 36.5 - game.session.elapsed); // slots 0 and 1 emptied
-    expect(slotComps[0].shown, isNull);
-    expect(slotComps[1].shown, isNull);
-    expect(slotComps[2].shown, same(cust2));
-    expect(slotComps[2].ticket, same(ticket2));
-    await run(game, 41 - game.session.elapsed);
-    expect(slotComps[0].shown, isNotNull); // new customer in the free slot
-    expect(slotComps[0].shown!.status, CustomerStatus.waiting);
-    expect(slotComps[2].shown, same(cust2));
-  });
+  testWithGame<WaffleGame>(
+    'customers keep their slot; new one takes free slot',
+    () => scriptedGame([15, 16, 17, 36.2]),
+    (game) async {
+      await game.ready();
+      await run(game, 17.5);
+      final slotComps = game.world.children.query<CustomerSlot>().toList();
+      final ticket2 = slotComps[2].ticket;
+      final cust2 = slotComps[2].shown;
+      await run(game, 35.5 - game.session.elapsed); // customer in slot 0 left
+      expect(slotComps[0].shown, isNull);
+      expect(slotComps[1].shown, isNotNull);
+      expect(slotComps[2].ticket, same(ticket2));
+      await run(game, 36.5 - game.session.elapsed); // slot 1 left, new arrived
+      expect(slotComps[1].shown, isNull);
+      expect(slotComps[0].shown, isNotNull); // new customer took the free slot
+      expect(slotComps[0].shown!.id, 4);
+      expect(slotComps[2].shown, same(cust2));
+      expect(slotComps[2].ticket, same(ticket2));
+    },
+  );
 
-  testWithGame<WaffleGame>('all three tickets turn urgent at <= 5s',
-      () => scriptedGame([15, 15.5, 16]), (game) async {
-    await game.ready();
-    await run(game, 31.0);
-    final tickets = game.world.children
-        .query<CustomerSlot>()
-        .map((s) => s.ticket!)
-        .toList();
-    expect(tickets.every((t) => t.urgent), isTrue);
-    await run(game, 0.3);
-    game.render(Canvas(PictureRecorder()));
-    await run(game, 5.0); // all lost
-    expect(game.session.stats.lost, 3);
-  });
+  testWithGame<WaffleGame>(
+    'all three tickets turn urgent at <= 5s',
+    () => scriptedGame([15, 15.5, 16]),
+    (game) async {
+      await game.ready();
+      await run(game, 31.0);
+      final tickets = game.world.children
+          .query<CustomerSlot>()
+          .map((s) => s.ticket!)
+          .toList();
+      expect(tickets.every((t) => t.urgent), isTrue);
+      await run(game, 0.3);
+      game.render(Canvas(PictureRecorder()));
+      await run(game, 5.0); // all lost
+      expect(game.session.stats.lost, 3);
+    },
+  );
 }
 
 int ended = 0;

@@ -124,14 +124,17 @@ void main() {
       expect(s.machineStatus, MachineStatus.cooked);
     });
 
-    test('cooked waffle moves to board; cannot start while board holds one', () {
-      final s = newSession();
-      toService(s);
-      putWaffleOnBoard(s);
-      expect(s.board.hasWaffle, isTrue);
-      expect(s.machineStatus, MachineStatus.empty);
-      expect(s.tapMachine(), CommandResult.boardOccupied);
-    });
+    test(
+      'cooked waffle moves to board; cannot start while board holds one',
+      () {
+        final s = newSession();
+        toService(s);
+        putWaffleOnBoard(s);
+        expect(s.board.hasWaffle, isTrue);
+        expect(s.machineStatus, MachineStatus.empty);
+        expect(s.tapMachine(), CommandResult.boardOccupied);
+      },
+    );
 
     test('machine rejected during prep', () {
       final s = newSession();
@@ -159,19 +162,22 @@ void main() {
       expect(s.tapDrink('su'), CommandResult.notInService);
     });
 
-    test('duplicate rejected; locked, unknown and drink-as-ingredient rejected', () {
-      final s = newSession();
-      toService(s);
-      putWaffleOnBoard(s);
-      expect(s.tapIngredient('muz'), CommandResult.accepted);
-      expect(s.tapIngredient('muz'), CommandResult.alreadyAdded);
-      expect(s.board.extras, {'muz'});
-      expect(s.tapIngredient('kivi'), CommandResult.locked);
-      expect(s.tapIngredient('nope'), CommandResult.unknownIngredient);
-      expect(s.tapIngredient('su'), CommandResult.wrongCategory);
-      expect(s.tapDrink('kahve'), CommandResult.locked);
-      expect(s.tapDrink('muz'), CommandResult.wrongCategory);
-    });
+    test(
+      'duplicate rejected; locked, unknown and drink-as-ingredient rejected',
+      () {
+        final s = newSession();
+        toService(s);
+        putWaffleOnBoard(s);
+        expect(s.tapIngredient('muz'), CommandResult.accepted);
+        expect(s.tapIngredient('muz'), CommandResult.alreadyAdded);
+        expect(s.board.extras, {'muz'});
+        expect(s.tapIngredient('kivi'), CommandResult.locked);
+        expect(s.tapIngredient('nope'), CommandResult.unknownIngredient);
+        expect(s.tapIngredient('su'), CommandResult.wrongCategory);
+        expect(s.tapDrink('kahve'), CommandResult.locked);
+        expect(s.tapDrink('muz'), CommandResult.wrongCategory);
+      },
+    );
 
     test('tapping another drink replaces the drink', () {
       final s = newSession();

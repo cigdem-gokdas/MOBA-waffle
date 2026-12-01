@@ -15,11 +15,13 @@ import 'feedback_fx.dart';
 class CuttingBoard extends PositionComponent
     with HasGameReference<WaffleGame>, FxShake {
   CuttingBoard()
-      : super(
-          position: Vector2(Layout.board.left, Layout.board.top),
-          size: Vector2(Layout.boardDrink.right - Layout.board.left,
-              Layout.board.height),
-        );
+    : super(
+        position: Vector2(Layout.board.left, Layout.board.top),
+        size: Vector2(
+          Layout.boardDrink.right - Layout.board.left,
+          Layout.board.height,
+        ),
+      );
 
   static const double boardW = 300;
   Sprite? _waffle;
@@ -50,21 +52,32 @@ class CuttingBoard extends PositionComponent
     final b = Rect.fromLTWH(0, 0, boardW, r.height);
     canvas.drawRRect(rr(b, 28), Paint()..color = kWood);
     canvas.drawRRect(
-        rr(b, 28),
-        Paint()
-          ..color = kWoodDark
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6);
+      rr(b, 28),
+      Paint()
+        ..color = kWoodDark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6,
+    );
     final grain = Paint()
       ..color = kWoodDark.withValues(alpha: 0.35)
       ..strokeWidth = 2;
     for (var i = 1; i < 6; i++) {
       final y = b.height * i / 6;
-      canvas.drawLine(Offset(20, y), Offset(boardW - 20, y + (i.isEven ? 6 : -6)), grain);
+      canvas.drawLine(
+        Offset(20, y),
+        Offset(boardW - 20, y + (i.isEven ? 6 : -6)),
+        grain,
+      );
     }
     final s = game.session;
     if (!s.board.hasWaffle) {
-      drawText(canvas, Tr.cuttingBoard, b.center, size: 22, color: const Color(0xAA3B2412));
+      drawText(
+        canvas,
+        Tr.cuttingBoard,
+        b.center,
+        size: 22,
+        color: const Color(0xAA3B2412),
+      );
     } else {
       final area = b.deflate(24);
       final fit = Rect.fromCenter(center: area.center, width: 252, height: 162);
@@ -84,7 +97,10 @@ class CuttingBoard extends PositionComponent
       if (sprite != null) {
         drawSpriteFit(canvas, sprite, box);
       } else {
-        canvas.drawRRect(rr(box.deflate(14), 10), Paint()..color = overlayColor(drink));
+        canvas.drawRRect(
+          rr(box.deflate(14), 10),
+          Paint()..color = overlayColor(drink),
+        );
       }
     }
   }

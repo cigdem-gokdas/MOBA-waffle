@@ -18,7 +18,7 @@ import 'spawn_policy.dart';
 /// customer (the spawner commits its schedule at that moment).
 class CustomerSpawner implements SpawnPolicy {
   CustomerSpawner({required Random random, required this.difficulty})
-      : _rng = random;
+    : _rng = random;
 
   static const double _eps = 1e-6;
 

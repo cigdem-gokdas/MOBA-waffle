@@ -50,7 +50,7 @@ enum MarkKind { check, cross }
 /// Green check / red X that floats up and fades out.
 class FeedbackMark extends PositionComponent {
   FeedbackMark(this.kind, Offset center)
-      : super(position: Vector2(center.dx, center.dy), priority: 100);
+    : super(position: Vector2(center.dx, center.dy), priority: 100);
 
   final MarkKind kind;
   double _t = 0;
@@ -78,11 +78,12 @@ class FeedbackMark extends PositionComponent {
     const s = 40.0;
     if (kind == MarkKind.check) {
       canvas.drawPath(
-          Path()
-            ..moveTo(-s, 0)
-            ..lineTo(-s * 0.3, s * 0.7)
-            ..lineTo(s, -s * 0.7),
-          p);
+        Path()
+          ..moveTo(-s, 0)
+          ..lineTo(-s * 0.3, s * 0.7)
+          ..lineTo(s, -s * 0.7),
+        p,
+      );
     } else {
       canvas.drawLine(const Offset(-s, -s), const Offset(s, s), p);
       canvas.drawLine(const Offset(s, -s), const Offset(-s, s), p);
@@ -93,7 +94,7 @@ class FeedbackMark extends PositionComponent {
 /// Short hint text that floats up and fades out.
 class FloatingText extends PositionComponent {
   FloatingText(this.text, Offset center)
-      : super(position: Vector2(center.dx, center.dy), priority: 100);
+    : super(position: Vector2(center.dx, center.dy), priority: 100);
 
   final String text;
   double _t = 0;
@@ -111,8 +112,15 @@ class FloatingText extends PositionComponent {
     final a = (1 - _t / _life).clamp(0.0, 1.0);
     final tp = Rect.fromCenter(center: Offset.zero, width: 240, height: 36);
     canvas.drawRRect(
-        rr(tp, 10), Paint()..color = const Color(0xFF3B2412).withValues(alpha: 0.85 * a));
-    drawText(canvas, text, Offset.zero,
-        size: 20, color: const Color(0xFFFFFFFF).withValues(alpha: a));
+      rr(tp, 10),
+      Paint()..color = const Color(0xFF3B2412).withValues(alpha: 0.85 * a),
+    );
+    drawText(
+      canvas,
+      text,
+      Offset.zero,
+      size: 20,
+      color: const Color(0xFFFFFFFF).withValues(alpha: a),
+    );
   }
 }

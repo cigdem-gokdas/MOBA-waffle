@@ -39,6 +39,12 @@ abstract final class Tr {
   static const String purchased = 'Satın alındı';
   static const String insufficientBalance = 'Yetersiz bakiye';
   static const String purchaseConfirm = 'Bu ürünü satın almak istiyor musun?';
+  static const String back = 'Geri';
+  static const String cancel = 'İptal';
+  static String purchaseConfirmFor(String name, int price) =>
+      '$name $price $currencyName karşılığında satın alınsın mı?';
+  static String purchaseSuccess(String name) => '$name satın alındı!';
+  static const String purchaseFailed = 'Satın alma başarısız.';
 
   // Results
   static const String completedOrders = 'Tamamlanan Sipariş';

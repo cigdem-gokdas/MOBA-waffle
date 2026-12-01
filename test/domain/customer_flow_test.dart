@@ -28,15 +28,19 @@ class _ScriptedSpawns implements SpawnPolicy {
 }
 
 GameSession scripted(List<double> times, {int seed = 1}) => GameSession(
-      unlockedIds: IngredientCatalog.defaultUnlockedIds,
-      random: Random(seed),
-      spawnPolicy: _ScriptedSpawns(times),
-    );
+  unlockedIds: IngredientCatalog.defaultUnlockedIds,
+  random: Random(seed),
+  spawnPolicy: _ScriptedSpawns(times),
+);
 
 /// One bot decision. [doNothing]: chance to skip a tick. [wrong]: chance that
 /// a serve is submitted without the right items.
-void botAct(GameSession s, Random r,
-    {required double doNothing, required double wrong}) {
+void botAct(
+  GameSession s,
+  Random r, {
+  required double doNothing,
+  required double wrong,
+}) {
   if (s.phase != SessionPhase.service) return;
   if (r.nextDouble() < doNothing) return;
   final waiting = s.waitingCustomers;
@@ -107,8 +111,9 @@ RunLog runBot(
 
 double mean(Iterable<double> xs) => xs.reduce((a, b) => a + b) / xs.length;
 
-List<double> gaps(List<double> times) =>
-    [for (var i = 1; i < times.length; i++) times[i] - times[i - 1]];
+List<double> gaps(List<double> times) => [
+  for (var i = 1; i < times.length; i++) times[i] - times[i - 1],
+];
 
 void main() {
   group('capacity', () {
@@ -116,16 +121,28 @@ void main() {
       var reachedCap = false;
       for (var seed = 1; seed <= 200; seed++) {
         final doNothing = [0.0, 0.5, 0.9][seed % 3];
-        final log = runBot(seed, doNothing: doNothing, wrong: 0.3,
-            check: (s) {
-          expect(s.customers.length, lessThanOrEqualTo(3), reason: 'seed $seed');
-          expect(s.waitingCustomers.length, lessThanOrEqualTo(3));
-          final slots = s.customers.map((c) => c.slot).toList();
-          expect(slots.toSet().length, slots.length, reason: 'slot clash');
-          expect(slots.every((x) => x >= 0 && x < 3), isTrue);
-          final looks = s.customers.map((c) => c.characterIndex).toList();
-          expect(looks.toSet().length, looks.length, reason: 'duplicate look');
-        });
+        final log = runBot(
+          seed,
+          doNothing: doNothing,
+          wrong: 0.3,
+          check: (s) {
+            expect(
+              s.customers.length,
+              lessThanOrEqualTo(3),
+              reason: 'seed $seed',
+            );
+            expect(s.waitingCustomers.length, lessThanOrEqualTo(3));
+            final slots = s.customers.map((c) => c.slot).toList();
+            expect(slots.toSet().length, slots.length, reason: 'slot clash');
+            expect(slots.every((x) => x >= 0 && x < 3), isTrue);
+            final looks = s.customers.map((c) => c.characterIndex).toList();
+            expect(
+              looks.toSet().length,
+              looks.length,
+              reason: 'duplicate look',
+            );
+          },
+        );
         expect(log.maxWaiting, lessThanOrEqualTo(3));
         if (log.maxWaiting == 3) reachedCap = true;
         // never before the first spawn time, never after the end
@@ -146,7 +163,10 @@ void main() {
         advance(s, 0.2, step: step);
         expect(s.customers, hasLength(1), reason: 'step $step');
         expect(s.customers.first.orderPlacedAt, closeTo(15.0, step + 1e-6));
-        expect(s.customers.first.orderPlacedAt, greaterThanOrEqualTo(15.0 - 1e-6));
+        expect(
+          s.customers.first.orderPlacedAt,
+          greaterThanOrEqualTo(15.0 - 1e-6),
+        );
       }
     });
 
@@ -165,8 +185,14 @@ void main() {
         final sp = CustomerSpawner(random: Random(seed), difficulty: d);
         double? last;
         for (var t = 15.0; t < 180; t += 0.01) {
-          if (sp.shouldSpawn(SpawnContext(
-              elapsed: t, waitingCount: 0, spawnedCount: 0, lastSlotFreedAt: null))) {
+          if (sp.shouldSpawn(
+            SpawnContext(
+              elapsed: t,
+              waitingCount: 0,
+              spawnedCount: 0,
+              lastSlotFreedAt: null,
+            ),
+          )) {
             if (last != null) out.add(t - last);
             last = t;
           }
@@ -204,9 +230,18 @@ void main() {
     });
 
     test('complexity bands', () {
-      expect(DifficultyController(initial: 0.1).complexityRange(), (min: 1, max: 2));
-      expect(DifficultyController(initial: 0.5).complexityRange(), (min: 1, max: 3));
-      expect(DifficultyController(initial: 0.9).complexityRange(), (min: 2, max: 4));
+      expect(DifficultyController(initial: 0.1).complexityRange(), (
+        min: 1,
+        max: 2,
+      ));
+      expect(DifficultyController(initial: 0.5).complexityRange(), (
+        min: 1,
+        max: 3,
+      ));
+      expect(DifficultyController(initial: 0.9).complexityRange(), (
+        min: 2,
+        max: 4,
+      ));
     });
 
     test('EMA scores and clamping', () {
@@ -230,68 +265,113 @@ void main() {
       expect(d.performance, greaterThanOrEqualTo(0.0));
     });
 
-    test('capacity wait: spawns >= 1s after a slot frees, not before schedule', () {
-      final d = DifficultyController(initial: 0);
-      final sp = CustomerSpawner(random: Random(2), difficulty: d);
-      SpawnContext ctx(double t, int waiting, double? freed) => SpawnContext(
-          elapsed: t, waitingCount: waiting, spawnedCount: 1, lastSlotFreedAt: freed);
-      expect(sp.shouldSpawn(ctx(15.0, 0, null)), isTrue);
-      final due = sp.nextScheduledAt; // >= 22
-      expect(due, greaterThanOrEqualTo(22.0));
-      // full when the schedule arrives -> waits
-      for (var t = due; t < due + 6; t += 0.05) {
-        expect(sp.shouldSpawn(ctx(t, 3, null)), isFalse);
-      }
-      final freedAt = due + 6;
-      var spawnedAt = -1.0;
-      for (var t = freedAt; t < freedAt + 3; t += 0.01) {
-        if (sp.shouldSpawn(ctx(t, 2, freedAt))) {
-          spawnedAt = t;
-          break;
+    test(
+      'capacity wait: spawns >= 1s after a slot frees, not before schedule',
+      () {
+        final d = DifficultyController(initial: 0);
+        final sp = CustomerSpawner(random: Random(2), difficulty: d);
+        SpawnContext ctx(double t, int waiting, double? freed) => SpawnContext(
+          elapsed: t,
+          waitingCount: waiting,
+          spawnedCount: 1,
+          lastSlotFreedAt: freed,
+        );
+        expect(sp.shouldSpawn(ctx(15.0, 0, null)), isTrue);
+        final due = sp.nextScheduledAt; // >= 22
+        expect(due, greaterThanOrEqualTo(22.0));
+        // full when the schedule arrives -> waits
+        for (var t = due; t < due + 6; t += 0.05) {
+          expect(sp.shouldSpawn(ctx(t, 3, null)), isFalse);
         }
-      }
-      expect(spawnedAt, greaterThanOrEqualTo(freedAt + 1.0 - 1e-6));
-      expect(spawnedAt, lessThan(freedAt + 1.0 + 0.02));
-    });
+        final freedAt = due + 6;
+        var spawnedAt = -1.0;
+        for (var t = freedAt; t < freedAt + 3; t += 0.01) {
+          if (sp.shouldSpawn(ctx(t, 2, freedAt))) {
+            spawnedAt = t;
+            break;
+          }
+        }
+        expect(spawnedAt, greaterThanOrEqualTo(freedAt + 1.0 - 1e-6));
+        expect(spawnedAt, lessThan(freedAt + 1.0 + 0.02));
+      },
+    );
 
     test('slot freeing before the schedule does not delay or speed it up', () {
       final d = DifficultyController(initial: 0);
       final sp = CustomerSpawner(random: Random(2), difficulty: d);
-      expect(sp.shouldSpawn(const SpawnContext(
-          elapsed: 15.0, waitingCount: 0, spawnedCount: 0, lastSlotFreedAt: null)), isTrue);
+      expect(
+        sp.shouldSpawn(
+          const SpawnContext(
+            elapsed: 15.0,
+            waitingCount: 0,
+            spawnedCount: 0,
+            lastSlotFreedAt: null,
+          ),
+        ),
+        isTrue,
+      );
       final due = sp.nextScheduledAt;
-      expect(sp.shouldSpawn(SpawnContext(
-          elapsed: due - 0.5, waitingCount: 0, spawnedCount: 1, lastSlotFreedAt: due - 0.5)), isFalse);
-      expect(sp.shouldSpawn(SpawnContext(
-          elapsed: due, waitingCount: 2, spawnedCount: 1, lastSlotFreedAt: due - 0.5)), isTrue);
+      expect(
+        sp.shouldSpawn(
+          SpawnContext(
+            elapsed: due - 0.5,
+            waitingCount: 0,
+            spawnedCount: 1,
+            lastSlotFreedAt: due - 0.5,
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        sp.shouldSpawn(
+          SpawnContext(
+            elapsed: due,
+            waitingCount: 2,
+            spawnedCount: 1,
+            lastSlotFreedAt: due - 0.5,
+          ),
+        ),
+        isTrue,
+      );
     });
 
-    test('good bot gets shorter intervals than a bad one; bad never below easy', () {
-      final goodGaps = <double>[];
-      final badGaps = <double>[];
-      final goodPerf = <double>[];
-      final badPerf = <double>[];
-      var badMaxPerf = 0.0;
-      for (var seed = 1; seed <= 40; seed++) {
-        final good = runBot(seed, doNothing: 0.0, wrong: 0.0);
-        final bad = runBot(seed, doNothing: 1.0, wrong: 0.0);
-        goodGaps.addAll(gaps(good.spawnTimes));
-        badGaps.addAll(gaps(bad.spawnTimes));
-        goodPerf.add(good.perfSum / good.ticks);
-        badPerf.add(bad.perfSum / bad.ticks);
-        if (bad.maxPerf > badMaxPerf) badMaxPerf = bad.maxPerf;
-      }
-      expect(mean(goodPerf), greaterThan(mean(badPerf)));
-      expect(mean(goodGaps), lessThan(mean(badGaps)));
-      // A player who never serves can only get easier than the start.
-      expect(badMaxPerf, lessThanOrEqualTo(GameConfig.perfInitial + 1e-9));
-      final easyMinAtStart = GameConfig.spawnIntervalEasyMin +
-          (GameConfig.spawnIntervalHardMin - GameConfig.spawnIntervalEasyMin) *
-              GameConfig.perfInitial;
-      expect(badGaps.reduce(min), greaterThanOrEqualTo(easyMinAtStart - 1e-6));
-      // The good bot stays within the hard bounds.
-      expect(goodGaps.reduce(min), greaterThanOrEqualTo(GameConfig.spawnIntervalHardMin - 0.1));
-    });
+    test(
+      'good bot gets shorter intervals than a bad one; bad never below easy',
+      () {
+        final goodGaps = <double>[];
+        final badGaps = <double>[];
+        final goodPerf = <double>[];
+        final badPerf = <double>[];
+        var badMaxPerf = 0.0;
+        for (var seed = 1; seed <= 40; seed++) {
+          final good = runBot(seed, doNothing: 0.0, wrong: 0.0);
+          final bad = runBot(seed, doNothing: 1.0, wrong: 0.0);
+          goodGaps.addAll(gaps(good.spawnTimes));
+          badGaps.addAll(gaps(bad.spawnTimes));
+          goodPerf.add(good.perfSum / good.ticks);
+          badPerf.add(bad.perfSum / bad.ticks);
+          if (bad.maxPerf > badMaxPerf) badMaxPerf = bad.maxPerf;
+        }
+        expect(mean(goodPerf), greaterThan(mean(badPerf)));
+        expect(mean(goodGaps), lessThan(mean(badGaps)));
+        // A player who never serves can only get easier than the start.
+        expect(badMaxPerf, lessThanOrEqualTo(GameConfig.perfInitial + 1e-9));
+        final easyMinAtStart =
+            GameConfig.spawnIntervalEasyMin +
+            (GameConfig.spawnIntervalHardMin -
+                    GameConfig.spawnIntervalEasyMin) *
+                GameConfig.perfInitial;
+        expect(
+          badGaps.reduce(min),
+          greaterThanOrEqualTo(easyMinAtStart - 1e-6),
+        );
+        // The good bot stays within the hard bounds.
+        expect(
+          goodGaps.reduce(min),
+          greaterThanOrEqualTo(GameConfig.spawnIntervalHardMin - 0.1),
+        );
+      },
+    );
   });
 
   group('difficulty never touches patience or cooking', () {
@@ -365,19 +445,24 @@ void main() {
       expect(s.selectedCustomerId, third.id);
     });
 
-    test('selection moves to the oldest waiting when the selected one is served', () {
-      final s = threeWaiting();
-      final first = s.customers[0], second = s.customers[1], third = s.customers[2];
-      s.selectCustomer(second.id);
-      prepareCorrectOrder(s);
-      // preparing takes 4s; customer 1 (placed 15) still waiting
-      expect(s.serve(), CommandResult.servedCorrect);
-      expect(second.status, CustomerStatus.served);
-      expect(s.selectedCustomerId, first.id);
-      expect(s.customers.map((c) => c.id), [first.id, third.id]);
-      // third keeps slot 2, second's slot 1 is free
-      expect(third.slot, 2);
-    });
+    test(
+      'selection moves to the oldest waiting when the selected one is served',
+      () {
+        final s = threeWaiting();
+        final first = s.customers[0],
+            second = s.customers[1],
+            third = s.customers[2];
+        s.selectCustomer(second.id);
+        prepareCorrectOrder(s);
+        // preparing takes 4s; customer 1 (placed 15) still waiting
+        expect(s.serve(), CommandResult.servedCorrect);
+        expect(second.status, CustomerStatus.served);
+        expect(s.selectedCustomerId, first.id);
+        expect(s.customers.map((c) => c.id), [first.id, third.id]);
+        // third keeps slot 2, second's slot 1 is free
+        expect(third.slot, 2);
+      },
+    );
 
     test('selection moves to the oldest when the selected one times out', () {
       final s = scripted([15, 16, 17]);
@@ -426,25 +511,34 @@ void main() {
       final all = <GameEvent>[];
       // events accumulated since start (nobody drained)
       all.addAll(s.drainEvents());
-      final lostIds = all.whereType<CustomerLost>().map((e) => e.customerId).toList();
+      final lostIds = all
+          .whereType<CustomerLost>()
+          .map((e) => e.customerId)
+          .toList();
       expect(lostIds.toSet(), hasLength(3));
       expect(lostIds, hasLength(3));
       expect(s.difficulty.performance, lessThan(GameConfig.perfInitial));
     });
 
-    test('3 waiting at 180 are unfinished, not lost; nothing counted twice', () {
-      final s = scripted([165, 166, 167]);
-      advance(s, 200);
-      expect(s.phase, SessionPhase.ended);
-      expect(s.stats.generated, 3);
-      expect(s.stats.unfinished, 3);
-      expect(s.stats.lost, 0);
-      expect(s.customers.every((c) => c.status == CustomerStatus.unfinished), isTrue);
-      expect(s.tapMachine(), CommandResult.notInService);
-      final before = [s.stats.unfinished, s.stats.lost, s.stats.generated];
-      s.tick(0.1);
-      expect([s.stats.unfinished, s.stats.lost, s.stats.generated], before);
-    });
+    test(
+      '3 waiting at 180 are unfinished, not lost; nothing counted twice',
+      () {
+        final s = scripted([165, 166, 167]);
+        advance(s, 200);
+        expect(s.phase, SessionPhase.ended);
+        expect(s.stats.generated, 3);
+        expect(s.stats.unfinished, 3);
+        expect(s.stats.lost, 0);
+        expect(
+          s.customers.every((c) => c.status == CustomerStatus.unfinished),
+          isTrue,
+        );
+        expect(s.tapMachine(), CommandResult.notInService);
+        final before = [s.stats.unfinished, s.stats.lost, s.stats.generated];
+        s.tick(0.1);
+        expect([s.stats.unfinished, s.stats.lost, s.stats.generated], before);
+      },
+    );
 
     test('customers already timed out are not also unfinished', () {
       final s = scripted([150, 151, 170]);

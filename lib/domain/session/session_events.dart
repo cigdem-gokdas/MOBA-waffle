@@ -32,8 +32,12 @@ class CustomerArrived extends GameEvent {
 
 /// Hook for M4 rewards: the order was completed correctly (once).
 class CustomerServed extends GameEvent {
-  const CustomerServed(this.customerId, this.orderId, this.remainingPatience,
-      {this.slot = 0});
+  const CustomerServed(
+    this.customerId,
+    this.orderId,
+    this.remainingPatience, {
+    this.slot = 0,
+  });
   final int customerId;
   final int slot;
   final int orderId;

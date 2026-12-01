@@ -10,11 +10,11 @@ import '../waffle_game.dart';
 class SessionTimerHud extends PositionComponent
     with HasGameReference<WaffleGame> {
   SessionTimerHud()
-      : super(
-          position: Vector2(Layout.timerHud.left, Layout.timerHud.top),
-          size: Vector2(Layout.timerHud.width, Layout.timerHud.height),
-          priority: 50,
-        );
+    : super(
+        position: Vector2(Layout.timerHud.left, Layout.timerHud.top),
+        size: Vector2(Layout.timerHud.width, Layout.timerHud.height),
+        priority: 50,
+      );
 
   String get text {
     final secs = game.session.remainingTime.ceil();
@@ -28,8 +28,12 @@ class SessionTimerHud extends PositionComponent
     final r = Rect.fromLTWH(0, 0, width, height);
     final low = game.session.remainingTime <= 10;
     canvas.drawRRect(rr(r, 21), Paint()..color = const Color(0xCC3B2412));
-    drawText(canvas, text, r.center,
-        size: 30,
-        color: low ? const Color(0xFFFF6B6B) : const Color(0xFFFFFFFF));
+    drawText(
+      canvas,
+      text,
+      r.center,
+      size: 30,
+      color: low ? const Color(0xFFFF6B6B) : const Color(0xFFFFFFFF),
+    );
   }
 }

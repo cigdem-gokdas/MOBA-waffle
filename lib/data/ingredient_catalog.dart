@@ -60,9 +60,7 @@ abstract final class IngredientCatalog {
       _make(id, IngredientCategory.drink, 'drinks'),
   ]);
 
-  static final Map<String, Ingredient> _byId = {
-    for (final i in all) i.id: i,
-  };
+  static final Map<String, Ingredient> _byId = {for (final i in all) i.id: i};
 
   /// Returns null for unknown ids.
   static Ingredient? byId(String id) => _byId[id];
@@ -74,6 +72,8 @@ abstract final class IngredientCatalog {
   static List<Ingredient> unlocked(Set<String> unlockedIds) =>
       all.where((i) => unlockedIds.contains(i.id)).toList();
 
-  static Set<String> get defaultUnlockedIds =>
-      {for (final i in all) if (i.defaultUnlocked) i.id};
+  static Set<String> get defaultUnlockedIds => {
+    for (final i in all)
+      if (i.defaultUnlocked) i.id,
+  };
 }

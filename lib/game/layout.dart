@@ -22,13 +22,13 @@ abstract final class Layout {
   static const Rect prepBanner = Rect.fromLTWH(490, 280, 620, 340);
 
   // ---- Top-left stations ----
-  static const Rect cayStation = Rect.fromLTWH(30, 54, 170, 278);
-  static const Rect kahveStation = Rect.fromLTWH(208, 54, 170, 278);
+  static const Rect cayStation = Rect.fromLTWH(30, 54, 130, 278);
+  static const Rect kahveStation = Rect.fromLTWH(168, 54, 130, 278);
 
   // ---- Customer area: 3 slots between the stations and the drinks column ----
   static const int slotCount = 3;
   static const double slotWidth = 300;
-  static const double slotsLeft = 390;
+  static const double slotsLeft = 308;
   static const double ticketMargin = 8;
   static const double ticketW = slotWidth - 2 * ticketMargin; // 284
   static const double ticketH = 204;
@@ -54,34 +54,57 @@ abstract final class Layout {
   static Rect slotRect(int i) =>
       Rect.fromLTWH(slotsLeft + i * slotWidth, 0, slotWidth, counterY);
   static Rect ticketRect(int i) => Rect.fromLTWH(
-      slotsLeft + i * slotWidth + ticketMargin, ticketTop, ticketW, ticketH);
+    slotsLeft + i * slotWidth + ticketMargin,
+    ticketTop,
+    ticketW,
+    ticketH,
+  );
 
-  // ---- Fridge drinks (top-right column) ----
-  static const double drinkW = 140;
-  static const double drinkH = 140;
-  static Rect drinkRect(int i) => Rect.fromLTWH(
-      1300 + (i % 2) * (drinkW + 10), 30 + (i ~/ 2) * (drinkH + 10), drinkW, drinkH);
+  // ---- Fridge drinks (top-right grid: 3 columns x 2 rows = 6 slots, 5 used) ----
+  static const double drinkW = 120;
+  static const double drinkH = 154;
+  static const double drinksLeft = 1216;
+  static const int drinkCols = 3;
+  static const int drinkSlots = 6;
+  static Rect drinkRect(int i) {
+    assert(i >= 0 && i < drinkSlots);
+    return Rect.fromLTWH(
+      drinksLeft + (i % drinkCols) * (drinkW + 9),
+      10 + (i ~/ drinkCols) * (drinkH + 8),
+      drinkW,
+      drinkH,
+    );
+  }
 
   // ---- Counter: left block ----
   static const Rect dough = Rect.fromLTWH(40, 380, 210, 340);
-  static const double binW = 196;
-  static const double binH = 124;
-  static const double binGap = 11;
-  static Rect binRect(int i) => Rect.fromLTWH(
-      270 + (i % 3) * (binW + binGap),
-      360 + (i ~/ 3) * (binH + binGap),
-      binW,
-      binH);
 
-  // ---- Counter: right block ----
-  static const double sauceW = 124;
-  static const double sauceH = 160;
-  static const int saucesPerRow = 5;
-  static Rect sauceRect(int i) => Rect.fromLTWH(
-      900 + (i % saucesPerRow) * (sauceW + 3),
-      350 + (i ~/ saucesPerRow) * (sauceH + 4),
-      sauceW,
-      sauceH);
+  // Sauces: one row of up to 7 bottles along the back of the counter.
+  static const double sauceW = 126;
+  static const double sauceH = 150;
+  static const double sauceGap = 6;
+  static const int sauceSlots = 7;
+  static Rect sauceRect(int i) {
+    assert(i >= 0 && i < sauceSlots);
+    return Rect.fromLTWH(262 + i * (sauceW + sauceGap), 352, sauceW, sauceH);
+  }
+
+  // Fruit/topping bins: 4 columns x 3 rows = 12 slots, row-major, under the
+  // sauce row and left of the machine.
+  static const double binW = 154;
+  static const double binH = 120;
+  static const double binGap = 6;
+  static const int binCols = 4;
+  static const int binSlots = 12;
+  static Rect binRect(int i) {
+    assert(i >= 0 && i < binSlots);
+    return Rect.fromLTWH(
+      262 + (i % binCols) * (binW + binGap),
+      512 + (i ~/ binCols) * (binH + binGap),
+      binW,
+      binH,
+    );
+  }
 
   static const Rect machine = Rect.fromLTWH(910, 530, 270, 290);
   static const Rect board = Rect.fromLTWH(1200, 530, 300, 220);
@@ -102,15 +125,19 @@ abstract final class Layout {
       for (var i = 0; i < slotCount; i++) 'ticket$i': ticketRect(i),
     };
     final items = IngredientCatalog.unlocked(unlocked);
-    final bins = items.where((i) =>
-        i.category == IngredientCategory.fruit ||
-        i.category == IngredientCategory.topping);
+    final bins = items.where(
+      (i) =>
+          i.category == IngredientCategory.fruit ||
+          i.category == IngredientCategory.topping,
+    );
     var b = 0;
     for (final i in bins) {
       rects[i.id] = binRect(b++);
     }
     var s = 0;
-    for (final i in items.where((i) => i.category == IngredientCategory.sauce)) {
+    for (final i in items.where(
+      (i) => i.category == IngredientCategory.sauce,
+    )) {
       rects[i.id] = sauceRect(s++);
     }
     var d = 0;

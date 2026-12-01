@@ -4,9 +4,9 @@ import 'package:moba_waffle/data/ingredient_catalog.dart';
 import 'package:moba_waffle/domain/session/game_session.dart';
 
 GameSession newSession({int seed = 1}) => GameSession(
-      unlockedIds: IngredientCatalog.defaultUnlockedIds,
-      random: Random(seed),
-    );
+  unlockedIds: IngredientCatalog.defaultUnlockedIds,
+  random: Random(seed),
+);
 
 /// Ticks [seconds] of session time in [step] increments (default 1/60).
 void advance(GameSession s, double seconds, {double step = 1 / 60}) {

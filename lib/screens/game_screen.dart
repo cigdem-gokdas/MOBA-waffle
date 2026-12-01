@@ -1,13 +1,17 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import '../app/progress_store.dart';
 import '../domain/models/run_stats.dart';
 import '../game/waffle_game.dart';
 import '../l10n/strings_tr.dart';
 
 /// Hosts the Flame game. The real results screen arrives in M5.
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, required this.store});
+
+  /// Unlocked ids are read once, at run start.
+  final ProgressStore store;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -20,7 +24,10 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    _game = WaffleGame(onSessionEnded: (s) => setState(() => _stats = s));
+    _game = WaffleGame(
+      unlockedIds: widget.store.unlockedIds,
+      onSessionEnded: (s) => setState(() => _stats = s),
+    );
   }
 
   @override
@@ -56,8 +63,10 @@ class _TempResults extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(Tr.sessionOver,
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+              const Text(
+                Tr.sessionOver,
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               Text('${Tr.correctOrders}: ${stats.correct}', style: style),
               Text('${Tr.incorrectServes}: ${stats.incorrect}', style: style),

@@ -36,11 +36,12 @@ class GameSession {
     SpawnPolicy? spawnPolicy,
     DifficultyController? difficulty,
     this.onOrderCompleted,
-  })  : unlockedIds = Set.unmodifiable(unlockedIds),
-        _rng = random,
-        difficulty = difficulty ?? DifficultyController(),
-        _generator = OrderGenerator(random) {
-    this.spawnPolicy = spawnPolicy ??
+  }) : unlockedIds = Set.unmodifiable(unlockedIds),
+       _rng = random,
+       difficulty = difficulty ?? DifficultyController(),
+       _generator = OrderGenerator(random) {
+    this.spawnPolicy =
+        spawnPolicy ??
         CustomerSpawner(random: random, difficulty: this.difficulty);
   }
 
@@ -58,7 +59,7 @@ class GameSession {
 
   /// Called once per correctly completed order (reward hook for M4).
   final void Function(Customer customer, double remainingPatience)?
-      onOrderCompleted;
+  onOrderCompleted;
 
   double elapsed = 0;
   bool _ended = false;
@@ -85,8 +86,8 @@ class GameSession {
   SessionPhase get phase => _ended || _reached(GameConfig.sessionDuration)
       ? SessionPhase.ended
       : _reached(GameConfig.prepDuration)
-          ? SessionPhase.service
-          : SessionPhase.prep;
+      ? SessionPhase.service
+      : SessionPhase.prep;
 
   double get remainingTime =>
       max(0, GameConfig.sessionDuration - elapsed).toDouble();
@@ -94,13 +95,13 @@ class GameSession {
       max(0, GameConfig.prepDuration - elapsed).toDouble();
 
   double get cookProgress => switch (machineStatus) {
-        MachineStatus.empty => 0,
-        MachineStatus.cooked => 1,
-        MachineStatus.cooking =>
-          ((elapsed - cookStartedAt!) / GameConfig.cookDuration)
-              .clamp(0.0, 1.0)
-              .toDouble(),
-      };
+    MachineStatus.empty => 0,
+    MachineStatus.cooked => 1,
+    MachineStatus.cooking =>
+      ((elapsed - cookStartedAt!) / GameConfig.cookDuration)
+          .clamp(0.0, 1.0)
+          .toDouble(),
+  };
 
   List<Customer> get waitingCustomers => customers
       .where((c) => c.status == CustomerStatus.waiting)
@@ -150,12 +151,14 @@ class GameSession {
       return;
     }
     if (_reached(GameConfig.prepDuration) &&
-        spawnPolicy.shouldSpawn(SpawnContext(
-          elapsed: elapsed,
-          waitingCount: waitingCustomers.length,
-          spawnedCount: _spawned,
-          lastSlotFreedAt: _lastSlotFreedAt,
-        ))) {
+        spawnPolicy.shouldSpawn(
+          SpawnContext(
+            elapsed: elapsed,
+            waitingCount: waitingCustomers.length,
+            spawnedCount: _spawned,
+            lastSlotFreedAt: _lastSlotFreedAt,
+          ),
+        )) {
       _spawnCustomer();
     }
     _ensureSelection();
@@ -185,7 +188,7 @@ class GameSession {
     final onScreen = customers.map((c) => c.characterIndex).toSet();
     final looks = [
       for (var i = 0; i < characterCount; i++)
-        if (!onScreen.contains(i)) i
+        if (!onScreen.contains(i)) i,
     ];
     // Lowest free display slot; occupants keep theirs until they leave.
     final usedSlots = customers.map((c) => c.slot).toSet();
@@ -278,8 +281,9 @@ class GameSession {
 
   CommandResult selectCustomer(int id) {
     if (!_inService) return CommandResult.notInService;
-    final match = customers
-        .where((c) => c.id == id && c.status == CustomerStatus.waiting);
+    final match = customers.where(
+      (c) => c.id == id && c.status == CustomerStatus.waiting,
+    );
     if (match.isEmpty) return CommandResult.noSuchCustomer;
     selectedCustomerId = id;
     return CommandResult.accepted;
@@ -312,8 +316,14 @@ class GameSession {
     stats.patienceAtServe.add(remaining);
     difficulty.recordCorrect(remaining);
     _removeCustomer(customer);
-    _events.add(CustomerServed(customer.id, customer.order.id, remaining,
-        slot: customer.slot));
+    _events.add(
+      CustomerServed(
+        customer.id,
+        customer.order.id,
+        remaining,
+        slot: customer.slot,
+      ),
+    );
     onOrderCompleted?.call(customer, remaining);
     return CommandResult.servedCorrect;
   }

@@ -53,12 +53,16 @@ void drawSpriteFill(Canvas canvas, Sprite sprite, Rect box) {
   );
 }
 
-RRect rr(Rect r, double radius) => RRect.fromRectAndRadius(r, Radius.circular(radius));
+RRect rr(Rect r, double radius) =>
+    RRect.fromRectAndRadius(r, Radius.circular(radius));
 
 /// Size of [s] when laid out on one line at [size].
 Size measureText(String s, double size, {FontWeight weight = FontWeight.w700}) {
   final tp = TextPainter(
-    text: TextSpan(text: s, style: TextStyle(fontSize: size, fontWeight: weight)),
+    text: TextSpan(
+      text: s,
+      style: TextStyle(fontSize: size, fontWeight: weight),
+    ),
     textDirection: TextDirection.ltr,
     maxLines: 1,
   )..layout();

@@ -15,8 +15,10 @@ void main() {
       expect(IngredientCatalog.all.map((i) => i.id).toSet(), hasLength(26));
       expect(IngredientCatalog.byId('kivi')!.price, GameConfig.prices['kivi']);
       expect(IngredientCatalog.byId('muz')!.price, 0);
-      expect(IngredientCatalog.byId('muz')!.assetPath,
-          'assets/images/fruits/muz.png');
+      expect(
+        IngredientCatalog.byId('muz')!.assetPath,
+        'assets/images/fruits/muz.png',
+      );
       expect(IngredientCatalog.defaultUnlockedIds, hasLength(9));
     });
 
@@ -31,7 +33,10 @@ void main() {
     final order = Order(id: 1, extras: {'muz', 'cilek'}, drinkId: 'su');
     ValidationResult check(Set<String> extras, String? drink) =>
         OrderValidator.validate(
-            order: order, boardExtras: extras, drinkId: drink);
+          order: order,
+          boardExtras: extras,
+          drinkId: drink,
+        );
 
     test('exact match is correct', () {
       expect(check({'cilek', 'muz'}, 'su').isCorrect, isTrue);
@@ -46,23 +51,31 @@ void main() {
       expect(r.reasons, {ValidationReason.extra});
     });
     test('wrong drink / missing drink', () {
-      expect(check({'muz', 'cilek'}, 'limonata').reasons,
-          {ValidationReason.wrongDrink});
-      expect(check({'muz', 'cilek'}, null).reasons,
-          {ValidationReason.wrongDrink});
+      expect(check({'muz', 'cilek'}, 'limonata').reasons, {
+        ValidationReason.wrongDrink,
+      });
+      expect(check({'muz', 'cilek'}, null).reasons, {
+        ValidationReason.wrongDrink,
+      });
     });
     test('unrequested drink is wrong; null == null ok', () {
       final noDrink = Order(id: 2, extras: {'muz'});
       expect(
-          OrderValidator.validate(
-                  order: noDrink, boardExtras: {'muz'}, drinkId: 'su')
-              .reasons,
-          {ValidationReason.wrongDrink});
+        OrderValidator.validate(
+          order: noDrink,
+          boardExtras: {'muz'},
+          drinkId: 'su',
+        ).reasons,
+        {ValidationReason.wrongDrink},
+      );
       expect(
-          OrderValidator.validate(
-                  order: noDrink, boardExtras: {'muz'}, drinkId: null)
-              .isCorrect,
-          isTrue);
+        OrderValidator.validate(
+          order: noDrink,
+          boardExtras: {'muz'},
+          drinkId: null,
+        ).isCorrect,
+        isTrue,
+      );
     });
   });
 
@@ -72,14 +85,20 @@ void main() {
       for (var seed = 0; seed < 2000; seed++) {
         final g = OrderGenerator(Random(seed));
         final o = g.generate(
-            id: seed, unlockedIds: unlocked, minExtras: 1, maxExtras: 4);
+          id: seed,
+          unlockedIds: unlocked,
+          minExtras: 1,
+          maxExtras: 4,
+        );
         expect(unlocked.containsAll(o.extras), isTrue, reason: 'seed $seed');
         if (o.drinkId != null) expect(unlocked, contains(o.drinkId));
         expect(o.extras, isNotEmpty);
         final sauces = o.extras
-            .where((e) =>
-                IngredientCatalog.byId(e)!.category ==
-                IngredientCategory.sauce)
+            .where(
+              (e) =>
+                  IngredientCatalog.byId(e)!.category ==
+                  IngredientCategory.sauce,
+            )
             .length;
         expect(sauces, lessThanOrEqualTo(GameConfig.maxSaucesPerOrder));
       }
@@ -112,8 +131,8 @@ void main() {
     });
 
     test('no drinks unlocked -> no drink', () {
-      final o = OrderGenerator(Random(1)).generate(
-          id: 1, unlockedIds: {'muz'}, minExtras: 1, maxExtras: 2);
+      final o = OrderGenerator(Random(1))
+          .generate(id: 1, unlockedIds: {'muz'}, minExtras: 1, maxExtras: 2);
       expect(o.drinkId, isNull);
     });
   });

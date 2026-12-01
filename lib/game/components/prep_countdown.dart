@@ -14,11 +14,11 @@ import '../waffle_game.dart';
 class PrepCountdown extends PositionComponent
     with HasGameReference<WaffleGame> {
   PrepCountdown()
-      : super(
-          position: Vector2(Layout.prepBanner.left, Layout.prepBanner.top),
-          size: Vector2(Layout.prepBanner.width, Layout.prepBanner.height),
-          priority: 60,
-        );
+    : super(
+        position: Vector2(Layout.prepBanner.left, Layout.prepBanner.top),
+        size: Vector2(Layout.prepBanner.width, Layout.prepBanner.height),
+        priority: 60,
+      );
 
   static const double titleSize = 48;
   static const double numberSize = 130;
@@ -30,7 +30,11 @@ class PrepCountdown extends PositionComponent
 
   /// Bounding rects (panel-local) of title, number and label, centered as a
   /// block. Exposed so tests can check everything sits inside the panel.
-  static List<Rect> contentRects(double panelW, double panelH, String numberText) {
+  static List<Rect> contentRects(
+    double panelW,
+    double panelH,
+    String numberText,
+  ) {
     final sizes = [
       measureText(Tr.prep, titleSize),
       measureText(numberText, numberSize),
@@ -52,11 +56,26 @@ class PrepCountdown extends PositionComponent
     final panel = Rect.fromLTWH(0, 0, width, height);
     canvas.drawRRect(rr(panel, 30), Paint()..color = const Color(0xE63B2412));
     final rects = contentRects(width, height, '$number');
-    drawText(canvas, Tr.prep, rects[0].center,
-        size: titleSize, color: const Color(0xFFFFE066));
-    drawText(canvas, '$number', rects[1].center,
-        size: numberSize, color: const Color(0xFFFFFFFF));
-    drawText(canvas, Tr.getReady, rects[2].center,
-        size: labelSize, color: const Color(0xFFFFFFFF));
+    drawText(
+      canvas,
+      Tr.prep,
+      rects[0].center,
+      size: titleSize,
+      color: const Color(0xFFFFE066),
+    );
+    drawText(
+      canvas,
+      '$number',
+      rects[1].center,
+      size: numberSize,
+      color: const Color(0xFFFFFFFF),
+    );
+    drawText(
+      canvas,
+      Tr.getReady,
+      rects[2].center,
+      size: labelSize,
+      color: const Color(0xFFFFFFFF),
+    );
   }
 }

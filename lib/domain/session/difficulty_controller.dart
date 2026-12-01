@@ -6,7 +6,7 @@ import '../../data/game_config.dart';
 /// duration; it only exposes ranges that the spawner / generator sample from.
 class DifficultyController {
   DifficultyController({double? initial})
-      : _performance = (initial ?? GameConfig.perfInitial).clamp(0.0, 1.0);
+    : _performance = (initial ?? GameConfig.perfInitial).clamp(0.0, 1.0);
 
   double _performance;
 
@@ -14,16 +14,16 @@ class DifficultyController {
   double get performance => _performance;
 
   void _record(double score) {
-    _performance = (GameConfig.perfEmaAlpha * score +
-            (1 - GameConfig.perfEmaAlpha) * _performance)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    _performance =
+        (GameConfig.perfEmaAlpha * score +
+                (1 - GameConfig.perfEmaAlpha) * _performance)
+            .clamp(0.0, 1.0)
+            .toDouble();
   }
 
   /// Correct serve: 0.5 + 0.5 * remainingPatience / patienceDuration.
   void recordCorrect(double remainingPatience) {
-    final k =
-        (remainingPatience / GameConfig.patienceDuration).clamp(0.0, 1.0);
+    final k = (remainingPatience / GameConfig.patienceDuration).clamp(0.0, 1.0);
     _record(0.5 + 0.5 * k);
   }
 
@@ -36,8 +36,14 @@ class DifficultyController {
     final p = _performance;
     double lerp(double a, double b) => a + (b - a) * p;
     return (
-      min: lerp(GameConfig.spawnIntervalEasyMin, GameConfig.spawnIntervalHardMin),
-      max: lerp(GameConfig.spawnIntervalEasyMax, GameConfig.spawnIntervalHardMax),
+      min: lerp(
+        GameConfig.spawnIntervalEasyMin,
+        GameConfig.spawnIntervalHardMin,
+      ),
+      max: lerp(
+        GameConfig.spawnIntervalEasyMax,
+        GameConfig.spawnIntervalHardMax,
+      ),
     );
   }
 
@@ -47,18 +53,18 @@ class DifficultyController {
     if (p < GameConfig.complexityBand1Max) {
       return (
         min: GameConfig.complexityBand1Min,
-        max: GameConfig.complexityBand1MaxExtras
+        max: GameConfig.complexityBand1MaxExtras,
       );
     }
     if (p < GameConfig.complexityBand2Max) {
       return (
         min: GameConfig.complexityBand2Min,
-        max: GameConfig.complexityBand2MaxExtras
+        max: GameConfig.complexityBand2MaxExtras,
       );
     }
     return (
       min: GameConfig.complexityBand3Min,
-      max: GameConfig.complexityBand3MaxExtras
+      max: GameConfig.complexityBand3MaxExtras,
     );
   }
 }

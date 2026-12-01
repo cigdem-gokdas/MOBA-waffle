@@ -17,7 +17,13 @@ class IngredientBin extends IngredientTarget {
     }
     final band = Rect.fromLTWH(r.left, r.bottom - 30, r.width, 30);
     canvas.drawRRect(rr(band, 8), Paint()..color = const Color(0xAA000000));
-    drawText(canvas, label, band.center,
-        size: 18, color: const Color(0xFFFFFFFF), maxWidth: r.width - 12);
+    drawText(
+      canvas,
+      label,
+      band.center,
+      size: 18,
+      color: const Color(0xFFFFFFFF),
+      maxWidth: r.width - 12,
+    );
   }
 }
