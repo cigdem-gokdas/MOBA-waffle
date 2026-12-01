@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'dart:math';
 
+import 'package:flame/components.dart' show Vector2;
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moba_waffle/data/game_config.dart';
@@ -38,6 +39,20 @@ T one<T extends TapTarget>(WaffleGame g, bool Function(T) test) =>
 
 void main() {
   slotsTests();
+  testWithGame<WaffleGame>(
+    'camera: fixed height 900, wider screens add margins',
+    makeGame,
+    (game) async {
+      await game.ready();
+      for (final w in [1600.0, 1950.0]) {
+        game.onGameResize(Vector2(w / 2, 450)); // zoom 0.5 -> height 900
+        final v = game.visibleRect;
+        expect(v.height, closeTo(900, 1e-6));
+        expect(v.width, closeTo(w, 1e-6));
+        expect(v.center.dx, closeTo(800, 1e-6));
+      }
+    },
+  );
   testWithGame<WaffleGame>('locked ingredients have no components', makeGame, (
     game,
   ) async {
@@ -231,14 +246,14 @@ void main() {
       final rects = Layout.tapRects(IngredientCatalog.defaultUnlockedIds);
       for (var i = 0; i < 3; i++) {
         final r = rects['ticket$i']!;
-        expect(r.width, greaterThanOrEqualTo(260));
-        expect(r.height, greaterThanOrEqualTo(170));
+        expect(r.width, greaterThanOrEqualTo(190));
+        expect(r.height, greaterThanOrEqualTo(200));
         expect(r.shortestSide, greaterThanOrEqualTo(GameConfig.minTapTarget));
       }
       // customer sprite and ticket text/icon targets
       expect(Layout.customerHeight, greaterThanOrEqualTo(220));
-      expect(Layout.ticketTextSize, greaterThanOrEqualTo(26));
-      expect(Layout.ticketIconSize, greaterThanOrEqualTo(32));
+      expect(Layout.ticketTextSize, greaterThanOrEqualTo(22));
+      expect(Layout.ticketIconSize, greaterThanOrEqualTo(30));
       // a 5-row order (4 extras + drink) fits the ticket
       expect(
         Layout.ticketHeaderH + 5 * Layout.ticketRowPitch,
@@ -252,7 +267,7 @@ void main() {
         Layout.ticketRect(0).left,
         greaterThan(
           rects['kahve'] == null
-              ? Layout.kahveStation.right
+              ? Layout.cayStation.right
               : rects['kahve']!.right,
         ),
       );
@@ -268,7 +283,14 @@ void main() {
     test('prep panel is centered and holds title, number and label', () {
       final p = Layout.prepBanner;
       expect(p.center.dx, Layout.width / 2);
-      expect(p.center.dy, Layout.height / 2);
+      // compact banner on the wall: never covers the counter (bins/machine)
+      expect(p.bottom, lessThan(Layout.counterY));
+      for (final e in Layout.tapRects(
+        IngredientCatalog.defaultUnlockedIds,
+      ).entries) {
+        if (e.key.startsWith('ticket')) continue; // no customers in prep
+        expect(p.overlaps(e.value), isFalse, reason: e.key);
+      }
       for (final n in ['15', '9', '0']) {
         final rects = PrepCountdown.contentRects(p.width, p.height, n);
         final panel = Rect.fromLTWH(0, 0, p.width, p.height);

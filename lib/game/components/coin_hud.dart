@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 
 import '../layout.dart';
 import '../paint_utils.dart';
+import '../scene_art.dart';
 import '../waffle_game.dart';
 
 /// Draws the gold coin (same look as `widgets/coin_icon.dart`).
@@ -25,7 +26,8 @@ void drawCoin(Canvas canvas, Offset c, double r) {
   );
 }
 
-/// Running coin counter pill next to the timer.
+/// Running coin counter: cream pill with an ink outline and the coin icon
+/// sitting on its left end (top HUD strip).
 class CoinHud extends PositionComponent with HasGameReference<WaffleGame> {
   CoinHud()
     : super(
@@ -37,20 +39,37 @@ class CoinHud extends PositionComponent with HasGameReference<WaffleGame> {
   int get coins => game.session.stats.totalCoins;
 
   @override
+  void update(double dt) {
+    super.update(dt);
+    final s = game.hudShift;
+    position = Vector2(Layout.coinHud.left + s.dx, Layout.coinHud.top + s.dy);
+  }
+
+  @override
   void render(Canvas canvas) {
     final r = Rect.fromLTWH(0, 0, width, height);
-    canvas.drawRRect(rr(r, 21), Paint()..color = const Color(0xCC3B2412));
-    drawCoin(canvas, Offset(24, height / 2), 14);
-    // Number centered in the space right of the coin.
-    drawLabel(
+    final pill = rr(
+      Rect.fromLTRB(r.left + 24, r.top + 6, r.right, r.bottom - 6),
+      22,
+    );
+    dropShadow(canvas, pill, dy: 4, blur: 4, alpha: 0.3);
+    inkRRect(canvas, pill, const Color(0xFF7A4A2A), stroke: 4);
+    drawCoin(canvas, Offset(30, height / 2), 29);
+    canvas.drawCircle(
+      Offset(30, height / 2),
+      30,
+      Paint()
+        ..color = kInkLine
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4,
+    );
+    drawOutlinedText(
       canvas,
       '$coins',
-      Offset(46 + (width - 46 - 8) / 2, height / 2),
-      size: 30,
-      minSize: 22,
-      maxLines: 1,
-      maxWidth: width - 46 - 8,
+      Offset(66 + (width - 66 - 12) / 2, height / 2),
+      size: 32,
       color: const Color(0xFFFFE08A),
+      maxWidth: width - 66 - 12,
     );
   }
 }

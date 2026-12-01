@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
@@ -24,8 +26,17 @@ class CustomerSlot extends PositionComponent
   OrderTicket? ticket;
 
   @override
+  void onRemove() {
+    ticket?.removeFromParent();
+    super.onRemove();
+  }
+
+  double _t = 0;
+
+  @override
   void update(double dt) {
     super.update(dt);
+    _t += dt;
     Customer? c;
     for (final x in game.session.customers) {
       if (x.slot == index) c = x;
@@ -36,11 +47,11 @@ class CustomerSlot extends PositionComponent
     _sprite = null;
     shown = c;
     if (c == null) return;
-    ticket = OrderTicket(
-      c,
-      Layout.ticketRect(index).shift(-Offset(position.x, position.y)),
-    );
-    add(ticket!);
+    // The bubble lives in the world (above the counter and the neighbouring
+    // customers) so it can overlap them; it is attached to its customer by
+    // the tail and by position.
+    ticket = OrderTicket(c, Layout.ticketRect(index));
+    game.world.add(ticket!);
     final n = (c.characterIndex + 1).toString().padLeft(2, '0');
     game.spriteFor('assets/images/customers/customer_$n.png').then((s) {
       if (shown == c) _sprite = s;
@@ -60,8 +71,15 @@ class CustomerSlot extends PositionComponent
     final c = shown;
     if (c == null) return;
     final h = Layout.customerHeight;
-    final w = width - 10;
-    final box = Rect.fromLTWH((width - w) / 2, Layout.customerBottom - h, w, h);
+    final w = h * 360 / 512;
+    // gentle idle bob; the lower body is hidden behind the counter anyway
+    final bob = sin(_t * 2.2 + index * 1.7) * 3;
+    final box = Rect.fromLTWH(
+      Layout.customerCenterX - w / 2,
+      Layout.customerBottom - h + bob,
+      w,
+      h,
+    );
     final s = _sprite;
     if (s != null) {
       drawSpriteFit(canvas, s, box);
@@ -75,14 +93,14 @@ class CustomerSlot extends PositionComponent
       final cx = box.center.dx;
       canvas.drawOval(
         Rect.fromCenter(
-          center: Offset(cx, box.top + 70),
-          width: 120,
-          height: 120,
+          center: Offset(cx, box.top + 100),
+          width: 150,
+          height: 150,
         ),
         Paint()..color = color,
       );
       canvas.drawRRect(
-        rr(Rect.fromLTWH(cx - 70, box.top + 120, 140, box.height - 120), 28),
+        rr(Rect.fromLTWH(cx - 80, box.top + 170, 160, box.height - 170), 28),
         Paint()..color = color,
       );
     }

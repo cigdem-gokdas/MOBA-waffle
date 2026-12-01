@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../../domain/session/game_session.dart';
 import '../../l10n/strings_tr.dart';
 import '../paint_utils.dart';
+import '../scene_art.dart';
 import 'ingredient_target.dart';
 
 /// Fruit / topping tray. Starts empty (dimmed, "Doldur" hint); a tap during
@@ -23,32 +24,38 @@ class IngredientBin extends IngredientTarget {
 
   @override
   void paintArt(Canvas canvas, Rect r) {
+    // gastronorm pan sunk into the counter
+    final inner = panFrame(canvas, r);
+    canvas.save();
+    canvas.clipRRect(rr(inner, 8));
     final s = sprite;
     if (s != null) {
-      drawSpriteFill(canvas, s, r);
+      drawSpriteCover(canvas, s, inner);
     } else {
-      canvas.drawRRect(rr(r, 10), fallbackPaint);
+      canvas.drawRect(inner, fallbackPaint);
     }
-    final band = Rect.fromLTWH(r.left, r.bottom - 46, r.width, 46);
-    canvas.drawRRect(rr(band, 8), Paint()..color = const Color(0xAA000000));
-    drawLabel(
-      canvas,
-      label,
-      band.center,
-      size: 19,
-      minSize: 13,
-      color: const Color(0xFFFFFFFF),
-      maxWidth: r.width - 12,
-    );
     if (!filled) {
-      canvas.drawRRect(rr(r, 10), Paint()..color = const Color(0xCC2B1A0E));
-      drawText(
+      canvas.drawRect(inner, Paint()..color = const Color(0xD92B1A0E));
+    }
+    insetShadow(canvas, inner);
+    canvas.restore();
+    if (!filled) {
+      drawOutlinedText(
         canvas,
         Tr.fillBin,
-        Offset(r.center.dx, r.top + (r.height - 46) / 2),
+        Offset(r.center.dx, r.top + (r.height - 30) / 2),
         size: 26,
         color: const Color(0xFFFFE066),
+        maxWidth: r.width - 16,
       );
     }
+    labelPlate(
+      canvas,
+      label,
+      Offset(r.center.dx, r.bottom - 20),
+      maxWidth: r.width - 12,
+      size: 17,
+      height: 26,
+    );
   }
 }

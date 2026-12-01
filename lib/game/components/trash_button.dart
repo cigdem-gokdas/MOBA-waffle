@@ -3,8 +3,10 @@ import 'dart:ui';
 import '../../l10n/strings_tr.dart';
 import '../layout.dart';
 import '../paint_utils.dart';
+import '../scene_art.dart';
 import 'tap_target.dart';
 
+/// Metal trash can on the counter (code-drawn).
 class TrashButton extends TapTarget {
   TrashButton() : super(Layout.trashButton);
 
@@ -13,31 +15,74 @@ class TrashButton extends TapTarget {
 
   @override
   void paintBody(Canvas canvas, Rect r) {
-    canvas.drawRRect(rr(r, 18), Paint()..color = const Color(0xFF7A7F87));
-    canvas.drawRRect(
-      rr(r, 18),
+    final cx = r.center.dx;
+    final bottom = r.bottom - 32;
+    softShadow(
+      canvas,
+      Rect.fromCenter(center: Offset(cx, bottom + 2), width: 92, height: 20),
+      alpha: 0.38,
+      blur: 6,
+    );
+    final body = Path()
+      ..moveTo(cx - 36, bottom - 62)
+      ..lineTo(cx - 29, bottom)
+      ..lineTo(cx + 29, bottom)
+      ..lineTo(cx + 36, bottom - 62)
+      ..close();
+    canvas.drawPath(
+      body,
       Paint()
-        ..color = const Color(0xFF4B4F55)
+        ..shader = Gradient.linear(
+          Offset(cx - 36, 0),
+          Offset(cx + 36, 0),
+          [kMetalDark, kMetalLight, kMetal, kMetalDark],
+          [0.0, 0.3, 0.65, 1.0],
+        ),
+    );
+    canvas.drawPath(
+      body,
+      Paint()
+        ..color = kInkLine
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 5,
+        ..strokeWidth = 4.5
+        ..strokeJoin = StrokeJoin.round,
     );
-    // little bin icon
-    final c = Offset(r.center.dx, r.top + 38);
-    final w = Paint()..color = const Color(0xFFFFFFFF);
-    canvas.drawRect(
-      Rect.fromCenter(center: c.translate(0, 6), width: 30, height: 32),
-      w,
+    for (final dx in [-14.0, 0.0, 14.0]) {
+      canvas.drawLine(
+        Offset(cx + dx, bottom - 50),
+        Offset(cx + dx * 0.8, bottom - 10),
+        Paint()
+          ..color = kInkLine.withValues(alpha: 0.45)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // lid + handle
+    inkRRect(
+      canvas,
+      rr(
+        Rect.fromCenter(center: Offset(cx, bottom - 68), width: 88, height: 14),
+        6,
+      ),
+      kMetalDark,
+      stroke: 4,
     );
-    canvas.drawRect(
-      Rect.fromCenter(center: c.translate(0, -14), width: 40, height: 6),
-      w,
+    inkRRect(
+      canvas,
+      rr(
+        Rect.fromCenter(center: Offset(cx, bottom - 80), width: 26, height: 11),
+        5,
+      ),
+      kMetal,
+      stroke: 3.5,
     );
-    drawText(
+    labelPlate(
       canvas,
       Tr.trash,
-      Offset(r.center.dx, r.bottom - 26),
-      size: 26,
-      color: const Color(0xFFFFFFFF),
+      Offset(cx, r.bottom - 14),
+      maxWidth: r.width - 4,
+      size: 18,
+      height: 26,
     );
   }
 }

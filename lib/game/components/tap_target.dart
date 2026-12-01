@@ -14,6 +14,7 @@ abstract class TapTarget extends PositionComponent
     : super(
         position: Vector2(rect.left, rect.top),
         size: Vector2(rect.width, rect.height),
+        priority: 10,
       );
 
   /// Rect in the position space of this component's parent.

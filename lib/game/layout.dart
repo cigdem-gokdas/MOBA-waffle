@@ -4,119 +4,160 @@ import '../data/game_config.dart';
 import '../data/ingredient_catalog.dart';
 import '../domain/models/ingredient.dart';
 
-/// All positions/sizes in logical pixels (1600x900), following
-/// `art_source/ref_shop_layout.jpeg`.
+/// All positions/sizes in logical pixels. The camera has a fixed height of
+/// [height] and a variable width; everything below lives in a centered
+/// "core" frame of [width] x [height] (16:9). Wider screens simply show more
+/// wall / counter on both sides (see `WaffleGame.visibleRect`).
+///
+/// Composition follows the owner-approved shop interior (Ref-B): top ~45%
+/// is the back wall (stations, customers behind the counter, drinks fridge),
+/// bottom ~55% is one counter across the full width.
 abstract final class Layout {
   static const double width = GameConfig.logicalWidth;
   static const double height = GameConfig.logicalHeight;
 
-  /// Counter top line (top band above, counter below).
-  static const double counterY = 340;
+  /// Back edge of the counter (wall above, counter top below).
+  static const double counterY = 404;
 
-  // ---- HUD ----
-  /// Pause button, top-left corner (>= minTapTarget square).
-  static const Rect pauseButton = Rect.fromLTWH(30, 6, 120, 120);
+  /// Front edge of the counter top (dark fascia below).
+  static const double counterFrontY = 838;
 
-  /// Compact timer pill, right of the pause button.
-  static const Rect timerHud = Rect.fromLTWH(160, 6, 190, 42);
+  // ---- HUD (top strip) ----
+  /// Pause button tap rect, top-left (visual is a ~80 px round button).
+  static const Rect pauseButton = Rect.fromLTWH(16, 0, 120, 120);
 
-  /// Running coin counter, right of the timer (clear of the stations
-  /// below and the ticket row).
-  static const Rect coinHud = Rect.fromLTWH(360, 6, 150, 42);
+  /// Coin counter pill, right of the pause button.
+  static const Rect coinHud = Rect.fromLTWH(160, 18, 250, 64);
 
-  /// Prep countdown panel, centered on the 1600x900 frame.
-  static const Rect prepBanner = Rect.fromLTWH(490, 280, 620, 340);
+  /// Stopwatch + MM:SS pill, top-right.
+  static const Rect timerHud = Rect.fromLTWH(1334, 18, 250, 64);
 
-  // ---- Top-left stations ----
-  static const Rect cayStation = Rect.fromLTWH(30, 132, 130, 200);
-  static const Rect kahveStation = Rect.fromLTWH(168, 132, 130, 200);
+  /// Compact prep banner in the wall area (no customers yet, nothing
+  /// interactive is covered).
+  static const Rect prepBanner = Rect.fromLTWH(560, 100, 480, 200);
 
-  // ---- Customer area: 3 slots between the stations and the drinks column ----
+  // ---- Back wall: stations on the left shelf ----
+  static const Rect cayStation = Rect.fromLTWH(16, 132, 132, 204);
+  static const Rect kahveStation = Rect.fromLTWH(156, 132, 132, 204);
+
+  /// Wall shelf the stations stand on (decor).
+  static const Rect stationShelf = Rect.fromLTWH(0, 336, 296, 18);
+
+  // ---- Customers: 3 slots behind the counter ----
   static const int slotCount = 3;
-  static const double slotWidth = 300;
-  static const double slotsLeft = 308;
-  static const double ticketMargin = 8;
-  static const double ticketW = slotWidth - 2 * ticketMargin; // 284
-  static const double ticketH = 204;
 
-  /// Tickets sit on the counter edge, in front of the customers.
-  static const double ticketBottom = 330;
-  static const double ticketTop = ticketBottom - ticketH; // 126
+  /// Slot pitch.
+  static const double slotWidth = 290;
+  static const double slotsLeft = 292;
 
-  /// Visual ticket height never drops below this (tap rect stays [ticketH]).
-  static const double ticketMinVisualH = 170;
+  /// Order bubble: right of the customer's head, tail pointing at him/her.
+  static const double ticketOffsetX = 146;
+  static const double ticketW = 196;
+  static const double ticketH = 212;
+  static const double ticketTop = 96;
+  static const double ticketBottom = ticketTop + ticketH; // 308
 
-  /// Order-ticket content metrics (logical px).
-  static const double ticketRowPitch = 33;
-  static const double ticketIconSize = 32;
-  static const double ticketTextSize = 26;
-  static const double ticketTextMinSize = 20;
-  static const double ticketHeaderH = 36;
+  /// Closed ("!") bubble visual height (tap rect stays [ticketH]).
+  static const double ticketMinVisualH = 130;
 
-  /// Customer sprite: ~244 tall, standing behind the counter / ticket.
-  static const double customerBottom = 250;
-  static const double customerHeight = 244;
+  /// Height of the patience / open-window bar under the bubble.
+  static const double ticketBarH = 16;
+
+  /// Order-bubble content metrics (logical px).
+  static const double ticketRowPitch = 32;
+  static const double ticketIconSize = 30;
+  static const double ticketTextSize = 22;
+  static const double ticketTextMinSize = 15;
+  static const double ticketHeaderH = 12;
+
+  /// Customer sprite: bottom is hidden behind the counter.
+  static const double customerBottom = 470;
+  static const double customerHeight = 330;
+
+  /// X of the customer's center inside its slot.
+  static const double customerCenterX = 95;
 
   static Rect slotRect(int i) =>
       Rect.fromLTWH(slotsLeft + i * slotWidth, 0, slotWidth, counterY);
   static Rect ticketRect(int i) => Rect.fromLTWH(
-    slotsLeft + i * slotWidth + ticketMargin,
+    slotsLeft + i * slotWidth + ticketOffsetX,
     ticketTop,
     ticketW,
     ticketH,
   );
 
-  // ---- Fridge drinks (top-right grid: 3 columns x 2 rows = 6 slots, 5 used) ----
+  // ---- Fridge drinks (right, glass shelves: 3 columns x 2 rows) ----
+  static const Rect fridge = Rect.fromLTWH(1212, 108, 384, 298);
   static const double drinkW = 120;
-  static const double drinkH = 154;
-  static const double drinksLeft = 1216;
+  static const double drinkH = 126;
+  static const double drinksLeft = 1224;
+  static const double drinksTop = 142;
   static const int drinkCols = 3;
   static const int drinkSlots = 6;
   static Rect drinkRect(int i) {
     assert(i >= 0 && i < drinkSlots);
     return Rect.fromLTWH(
-      drinksLeft + (i % drinkCols) * (drinkW + 9),
-      10 + (i ~/ drinkCols) * (drinkH + 8),
+      drinksLeft + (i % drinkCols) * (drinkW + 2),
+      drinksTop + (i ~/ drinkCols) * (drinkH + 2),
       drinkW,
       drinkH,
     );
   }
 
-  // ---- Counter: left block ----
-  static const Rect dough = Rect.fromLTWH(40, 380, 210, 340);
+  // ---- Counter: left (batter) ----
+  static const Rect dough = Rect.fromLTWH(14, 418, 198, 330);
 
-  // Sauces: one row of up to 7 bottles along the back of the counter.
-  static const double sauceW = 126;
-  static const double sauceH = 150;
-  static const double sauceGap = 6;
+  // Sauces: one row of up to 7 bottles in a rack on the back of the counter.
+  static const double sauceW = 120;
+  static const double sauceH = 142;
+  static const double sauceGap = 2;
   static const int sauceSlots = 7;
+  static const double sauceLeft = 220;
+  static const double sauceTop = 410;
   static Rect sauceRect(int i) {
     assert(i >= 0 && i < sauceSlots);
-    return Rect.fromLTWH(262 + i * (sauceW + sauceGap), 352, sauceW, sauceH);
+    return Rect.fromLTWH(
+      sauceLeft + i * (sauceW + sauceGap),
+      sauceTop,
+      sauceW,
+      sauceH,
+    );
   }
 
-  // Fruit/topping bins: 4 columns x 3 rows = 12 slots, row-major, under the
-  // sauce row and left of the machine.
-  static const double binW = 154;
-  static const double binH = 120;
-  static const double binGap = 6;
-  static const int binCols = 4;
+  // Fruit/topping bins sunk into the counter: 6 columns x 2 rows = 12 slots,
+  // row-major, under the sauce rack.
+  static const double binW = 138;
+  static const double binH = 122;
+  static const double binGap = 2;
+  static const int binCols = 6;
   static const int binSlots = 12;
+  static const double binLeft = 220;
+  static const double binTop = 574;
   static Rect binRect(int i) {
     assert(i >= 0 && i < binSlots);
     return Rect.fromLTWH(
-      262 + (i % binCols) * (binW + binGap),
-      512 + (i ~/ binCols) * (binH + binGap),
+      binLeft + (i % binCols) * (binW + binGap),
+      binTop + (i ~/ binCols) * (binH + binGap),
       binW,
       binH,
     );
   }
 
-  static const Rect machine = Rect.fromLTWH(910, 530, 270, 290);
-  static const Rect board = Rect.fromLTWH(1200, 530, 300, 220);
-  static const Rect boardDrink = Rect.fromLTWH(1505, 560, 80, 120);
-  static const Rect trashButton = Rect.fromLTWH(1200, 770, 170, 120);
-  static const Rect serveButton = Rect.fromLTWH(1385, 770, 195, 120);
+  // ---- Counter: center-right (the star of the scene) ----
+  /// Full art box of the waffle machine (~390 px, largest object).
+  static const Rect machineArt = Rect.fromLTWH(1086, 404, 388, 388);
+
+  /// Machine tap rect (its lower part is covered by the cutting board).
+  static const Rect machine = Rect.fromLTWH(1116, 410, 344, 268);
+
+  static const Rect board = Rect.fromLTWH(1096, 714, 290, 120);
+  static const Rect boardDrink = Rect.fromLTWH(1392, 708, 84, 124);
+
+  static const Rect serveButton = Rect.fromLTWH(1474, 416, 120, 120);
+  static const Rect trashButton = Rect.fromLTWH(1474, 548, 120, 120);
+
+  /// Decor: paper cups below the trash / serve column.
+  static const Rect cupsDecor = Rect.fromLTWH(1482, 690, 112, 136);
 
   /// Ticket-rect (selection tap) for slot [i].
   static Rect tapRectForSlot(int i) => ticketRect(i);

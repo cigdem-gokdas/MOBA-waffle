@@ -1,10 +1,11 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:flutter/painting.dart' show EdgeInsets;
+
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 
-import '../data/game_config.dart';
 import '../data/ingredient_catalog.dart';
 import '../domain/models/customer_state.dart';
 import '../domain/models/ingredient.dart';
@@ -24,6 +25,7 @@ import 'components/sauce_bottle.dart';
 import 'components/serve_button.dart';
 import 'components/session_timer_hud.dart';
 import 'components/shop_background.dart';
+import 'components/shop_counter.dart';
 import 'components/trash_button.dart';
 import 'components/waffle_machine.dart';
 import 'layout.dart';
@@ -43,13 +45,7 @@ class WaffleGame extends FlameGame {
              unlockedIds: unlockedIds ?? IngredientCatalog.defaultUnlockedIds,
              random: random ?? Random(),
            ),
-       super(
-         world: World(),
-         camera: CameraComponent.withFixedResolution(
-           width: GameConfig.logicalWidth,
-           height: GameConfig.logicalHeight,
-         ),
-       ) {
+       super(world: World(), camera: CameraComponent()) {
     // Backgrounding is handled by the hosting screen (pauseGame + panel);
     // Flame's own pause-then-auto-resume must not interfere (design §11).
     pauseWhenBackgrounded = false;
@@ -68,11 +64,53 @@ class WaffleGame extends FlameGame {
   @override
   Color backgroundColor() => const Color(0xFF2B1A0E);
 
+  /// Part of the world that is on screen, in world (= core frame) units. The
+  /// camera keeps a fixed 900 height; wider screens show extra wall/counter on
+  /// both sides of the centered 1600x900 core, taller ones extra above/below.
+  Rect visibleRect = const Rect.fromLTWH(0, 0, Layout.width, Layout.height);
+
+  /// Device safe-area insets in logical points (set by the hosting screen).
+  EdgeInsets safeInsets = EdgeInsets.zero;
+
+  double _zoom = 1;
+
+  /// Offset the HUD must move by so it clears notches / cutouts (zero when the
+  /// extra width of the screen already covers them).
+  Offset get hudShift {
+    final z = _zoom <= 0 ? 1.0 : _zoom;
+    final left = max(0.0, safeInsets.left / z - (0 - visibleRect.left));
+    final top = max(0.0, safeInsets.top / z - (0 - visibleRect.top));
+    return Offset(left, top);
+  }
+
+  /// Same, for the right edge (negative x shift).
+  double get hudShiftRight => max(
+    0.0,
+    safeInsets.right / (_zoom <= 0 ? 1.0 : _zoom) -
+        (visibleRect.right - Layout.width),
+  );
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    if (size.x <= 0 || size.y <= 0) return;
+    _zoom = min(size.x / Layout.width, size.y / Layout.height);
+    final visW = size.x / _zoom, visH = size.y / _zoom;
+    visibleRect = Rect.fromLTWH(
+      (Layout.width - visW) / 2,
+      (Layout.height - visH) / 2,
+      visW,
+      visH,
+    );
+    camera.viewfinder
+      ..anchor = Anchor.topLeft
+      ..zoom = _zoom
+      ..position = Vector2(visibleRect.left, visibleRect.top);
+  }
+
   @override
   Future<void> onLoad() async {
     images.prefix = '';
-    camera.viewfinder.anchor = Anchor.topLeft;
-
     final unlocked = session.unlockedIds;
     final items = IngredientCatalog.unlocked(unlocked);
     board = CuttingBoard();
@@ -80,6 +118,8 @@ class WaffleGame extends FlameGame {
 
     world.addAll([
       ShopBackground(),
+      ShopCounter(),
+      FridgeGlass(),
       BatterBowl(),
       machine,
       board,

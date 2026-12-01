@@ -92,19 +92,20 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Full-bleed: the scene (wall / counter) extends under notches so there
+    // are no bars; the HUD is moved clear of the safe-area insets by the game.
+    _game.safeInsets = MediaQuery.paddingOf(context);
     return Scaffold(
       backgroundColor: const Color(0xFF2B1A0E),
-      body: SafeArea(
-        child: GameWidget<WaffleGame>(
-          game: _game,
-          overlayBuilderMap: {
-            WaffleGame.pauseOverlay: (ctx, g) => PauseOverlay(
-              store: widget.store,
-              onResume: g.resumeGame,
-              onMainMenu: _abandon,
-            ),
-          },
-        ),
+      body: GameWidget<WaffleGame>(
+        game: _game,
+        overlayBuilderMap: {
+          WaffleGame.pauseOverlay: (ctx, g) => PauseOverlay(
+            store: widget.store,
+            onResume: g.resumeGame,
+            onMainMenu: _abandon,
+          ),
+        },
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../domain/session/game_session.dart';
 import '../../l10n/strings_tr.dart';
 import '../layout.dart';
 import '../paint_utils.dart';
+import '../scene_art.dart';
 import '../waffle_game.dart';
 
 /// Big 15 -> 0 "Hazırlık" overlay; visible only during the prep phase.
@@ -20,10 +21,10 @@ class PrepCountdown extends PositionComponent
         priority: 60,
       );
 
-  static const double titleSize = 48;
-  static const double numberSize = 130;
-  static const double labelSize = 32;
-  static const double gap = 8;
+  static const double titleSize = 32;
+  static const double numberSize = 76;
+  static const double labelSize = 24;
+  static const double gap = 4;
 
   bool get visible => game.session.phase == SessionPhase.prep;
   int get number => game.session.prepRemaining.ceil();
@@ -54,28 +55,37 @@ class PrepCountdown extends PositionComponent
   void render(Canvas canvas) {
     if (!visible) return;
     final panel = Rect.fromLTWH(0, 0, width, height);
-    canvas.drawRRect(rr(panel, 30), Paint()..color = const Color(0xE63B2412));
+    dropShadow(canvas, rr(panel, 26), dy: 8, blur: 10, alpha: 0.35);
+    inkRRect(canvas, rr(panel, 26), const Color(0xFF7A4A2A), stroke: 5);
+    inkRRect(
+      canvas,
+      rr(panel.deflate(10), 18),
+      const Color(0xFFFFF1D0),
+      stroke: 3,
+    );
     final rects = contentRects(width, height, '$number');
-    drawText(
+    drawOutlinedText(
       canvas,
       Tr.prep,
       rects[0].center,
       size: titleSize,
-      color: const Color(0xFFFFE066),
+      color: const Color(0xFFFFB300),
+      outlineWidth: 6,
     );
-    drawText(
+    drawOutlinedText(
       canvas,
       '$number',
       rects[1].center,
       size: numberSize,
       color: const Color(0xFFFFFFFF),
+      outlineWidth: 9,
     );
     drawText(
       canvas,
       Tr.getReady,
       rects[2].center,
       size: labelSize,
-      color: const Color(0xFFFFFFFF),
+      color: kInk,
     );
   }
 }

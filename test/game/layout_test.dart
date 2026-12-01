@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moba_waffle/data/game_config.dart';
 import 'package:moba_waffle/data/ingredient_catalog.dart';
+import 'package:moba_waffle/domain/models/ingredient.dart';
 import 'package:moba_waffle/game/layout.dart';
 
 const _frame = Rect.fromLTWH(0, 0, Layout.width, Layout.height);
@@ -21,6 +22,7 @@ void _check(Set<String> unlocked) {
       'ticketArea$i': Layout.ticketRect(i),
     'board': Layout.board,
     'boardDrink': Layout.boardDrink,
+    'cups': Layout.cupsDecor,
   };
   for (var i = 0; i < e.length; i++) {
     final r = e[i].value;
@@ -61,6 +63,7 @@ void _check(Set<String> unlocked) {
 }
 
 void main() {
+  aspectTests();
   test('layout: defaults', () => _check(IngredientCatalog.defaultUnlockedIds));
 
   test('layout: all 26 items', () {
@@ -107,5 +110,90 @@ void main() {
       })['kahve'],
       Layout.kahveStation,
     );
+  });
+}
+
+/// Visible world rect for a screen of [aspect] (width / height), mirroring
+/// `WaffleGame.onGameResize` (fixed height 900, core 1600 centered).
+Rect _visible(double aspect) {
+  final zoomH = 1.0; // height-fitted
+  final visW = max(Layout.width, Layout.height * aspect / zoomH);
+  final visH = visW / aspect;
+  return Rect.fromLTWH(
+    (Layout.width - visW) / 2,
+    (Layout.height - visH) / 2,
+    visW,
+    visH,
+  );
+}
+
+void _aspectChecks(String name, Set<String> unlocked) {
+  for (final aspect in [16 / 9, 19.5 / 9]) {
+    test(
+      '$name @ ${aspect.toStringAsFixed(2)}: core fits visible, no overlaps',
+      () {
+        final vis = _visible(aspect);
+        // no pillar bars: visible area is at least the core and centered
+        expect(vis.left, lessThanOrEqualTo(0));
+        expect(vis.right, greaterThanOrEqualTo(Layout.width));
+        expect(vis.center.dx, closeTo(Layout.width / 2, 1e-6));
+        final rects = Layout.tapRects(unlocked); // asserts no overlap / size
+        for (final e in rects.entries) {
+          expect(vis.contains(e.value.topLeft), isTrue, reason: e.key);
+          expect(vis.contains(e.value.bottomRight), isTrue, reason: e.key);
+          expect(
+            e.value.shortestSide,
+            greaterThanOrEqualTo(120),
+            reason: e.key,
+          );
+        }
+        for (final r in [Layout.coinHud, Layout.timerHud, Layout.prepBanner]) {
+          expect(
+            vis.contains(r.topLeft) && vis.contains(r.bottomRight),
+            isTrue,
+          );
+        }
+        // the art box of the machine only collides with the machine's own rect
+        for (final e in rects.entries) {
+          if (e.key == 'machine') continue;
+          expect(Layout.machineArt.overlaps(e.value), isFalse, reason: e.key);
+        }
+        // the machine is the largest object on the counter
+        for (final e in rects.entries) {
+          if (e.key == 'machine' || e.key.startsWith('ticket')) continue;
+          expect(
+            Layout.machineArt.width * Layout.machineArt.height,
+            greaterThan(e.value.width * e.value.height),
+            reason: e.key,
+          );
+        }
+      },
+    );
+  }
+}
+
+void aspectTests() {
+  final all = {for (final i in IngredientCatalog.all) i.id};
+  _aspectChecks('default', IngredientCatalog.defaultUnlockedIds);
+  _aspectChecks('all unlocked', all);
+  test('all-unlocked catalog: 12 bins, 7 sauces, 7 drinks all placed', () {
+    final rects = Layout.tapRects(all);
+    final items = IngredientCatalog.all;
+    expect(
+      items
+          .where(
+            (i) =>
+                i.category == IngredientCategory.fruit ||
+                i.category == IngredientCategory.topping,
+          )
+          .length,
+      Layout.binSlots,
+    );
+    expect(
+      items.where((i) => i.category == IngredientCategory.sauce).length,
+      Layout.sauceSlots,
+    );
+    expect(items.where((i) => i.isDrink).length, 7);
+    expect(rects.length, items.length + 8);
   });
 }
