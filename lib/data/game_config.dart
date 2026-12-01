@@ -10,8 +10,15 @@ abstract final class GameConfig {
   /// Waffle cooking time (fixed).
   static const double cookDuration = 4.0;
 
-  /// Customer patience, starts when the order is displayed (fixed).
-  static const double patienceDuration = 20.0;
+  /// Window in which a newly arrived customer's order must be opened
+  /// (starts at the customer's arrival). Not opened in time -> customer lost.
+  static const double orderOpenWindow = 5.0;
+
+  /// Customer patience (preparation time); starts when the order is opened.
+  static const double patienceDuration = 15.0;
+
+  /// Customers that enter together at [firstCustomerAt].
+  static const int initialCustomers = 3;
 
   /// Maximum customers waiting at once.
   static const int maxWaitingCustomers = 3;

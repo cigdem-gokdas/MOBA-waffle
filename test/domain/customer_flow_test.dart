@@ -43,7 +43,8 @@ void botAct(
 }) {
   if (s.phase != SessionPhase.service) return;
   if (r.nextDouble() < doNothing) return;
-  final waiting = s.waitingCustomers;
+  openAll(s);
+  final waiting = s.openCustomers;
   if (waiting.isNotEmpty && r.nextDouble() < 0.1) {
     s.selectCustomer(waiting[r.nextInt(waiting.length)].id);
   }
@@ -111,8 +112,10 @@ RunLog runBot(
 
 double mean(Iterable<double> xs) => xs.reduce((a, b) => a + b) / xs.length;
 
+/// Gaps between arrivals; the opening group of three (gap ~0) is skipped.
 List<double> gaps(List<double> times) => [
-  for (var i = 1; i < times.length; i++) times[i] - times[i - 1],
+  for (var i = 1; i < times.length; i++)
+    if (times[i] - times[i - 1] > 0.5) times[i] - times[i - 1],
 ];
 
 void main() {
@@ -161,7 +164,7 @@ void main() {
         expect(s.customers, isEmpty, reason: 'step $step');
         expect(s.phase, SessionPhase.prep);
         advance(s, 0.2, step: step);
-        expect(s.customers, hasLength(1), reason: 'step $step');
+        expect(s.customers, hasLength(3), reason: 'step $step');
         expect(s.customers.first.orderPlacedAt, closeTo(15.0, step + 1e-6));
         expect(
           s.customers.first.orderPlacedAt,
@@ -173,7 +176,10 @@ void main() {
     test('with a 0.05s step the first customer is placed at exactly 15.0', () {
       final s = newSession();
       advance(s, 15.0, step: 0.05);
-      expect(s.customers.single.orderPlacedAt, closeTo(15.0, 1e-6));
+      expect(s.customers, hasLength(3));
+      for (final c in s.customers) {
+        expect(c.orderPlacedAt, closeTo(15.0, 1e-6));
+      }
     });
   });
 
@@ -193,7 +199,8 @@ void main() {
               lastSlotFreedAt: null,
             ),
           )) {
-            if (last != null) out.add(t - last);
+            // the opening group of three is released back to back
+            if (last != null && t - last > 0.5) out.add(t - last);
             last = t;
           }
         }
@@ -247,7 +254,7 @@ void main() {
     test('EMA scores and clamping', () {
       final d = DifficultyController();
       expect(d.performance, GameConfig.perfInitial);
-      d.recordCorrect(20); // score 1.0
+      d.recordCorrect(GameConfig.patienceDuration); // score 1.0
       expect(d.performance, closeTo(0.3 * 1.0 + 0.7 * 0.3, 1e-9));
       d.recordLost(); // score 0
       expect(d.performance, closeTo(0.7 * (0.3 + 0.7 * 0.3), 1e-9));
@@ -276,7 +283,9 @@ void main() {
           spawnedCount: 1,
           lastSlotFreedAt: freed,
         );
-        expect(sp.shouldSpawn(ctx(15.0, 0, null)), isTrue);
+        for (var i = 0; i < 3; i++) {
+          expect(sp.shouldSpawn(ctx(15.0, i, null)), isTrue);
+        }
         final due = sp.nextScheduledAt; // >= 22
         expect(due, greaterThanOrEqualTo(22.0));
         // full when the schedule arrives -> waits
@@ -299,17 +308,19 @@ void main() {
     test('slot freeing before the schedule does not delay or speed it up', () {
       final d = DifficultyController(initial: 0);
       final sp = CustomerSpawner(random: Random(2), difficulty: d);
-      expect(
-        sp.shouldSpawn(
-          const SpawnContext(
-            elapsed: 15.0,
-            waitingCount: 0,
-            spawnedCount: 0,
-            lastSlotFreedAt: null,
+      for (var i = 0; i < 3; i++) {
+        expect(
+          sp.shouldSpawn(
+            SpawnContext(
+              elapsed: 15.0,
+              waitingCount: i,
+              spawnedCount: i,
+              lastSlotFreedAt: null,
+            ),
           ),
-        ),
-        isTrue,
-      );
+          isTrue,
+        );
+      }
       final due = sp.nextScheduledAt;
       expect(
         sp.shouldSpawn(
@@ -375,8 +386,9 @@ void main() {
   });
 
   group('difficulty never touches patience or cooking', () {
-    test('at perf 1 and perf 0 patience is 20s and cooking 4s', () {
-      expect(GameConfig.patienceDuration, 20.0);
+    test('at perf 1 and perf 0 patience is 15s and cooking 4s', () {
+      expect(GameConfig.patienceDuration, 15.0);
+      expect(GameConfig.orderOpenWindow, 5.0);
       expect(GameConfig.cookDuration, 4.0);
       for (final perf in [0.0, 1.0]) {
         final s = GameSession(
@@ -386,21 +398,21 @@ void main() {
         );
         toService(s);
         final c = s.customers.first;
-        expect(c.remainingPatience(c.orderPlacedAt), 20.0);
+        expect(c.remainingPatience(c.orderPlacedAt), 15.0);
         s.tapMachine();
         advance(s, 3.99);
         expect(s.machineStatus, MachineStatus.cooking);
         advance(s, 0.01);
         expect(s.machineStatus, MachineStatus.cooked);
-        // The customer leaves exactly 20s after placement, at any perf.
-        advance(s, c.orderPlacedAt + 20.0 - s.elapsed - 0.05);
+        // The customer leaves exactly 15s after opening, at any perf.
+        advance(s, c.orderOpenedAt! + 15.0 - s.elapsed - 0.05);
         expect(c.status, CustomerStatus.waiting);
         advance(s, 0.1);
         expect(c.status, CustomerStatus.lost);
       }
     });
 
-    test('bot runs: every lost customer waited exactly the patience', () {
+    test('bot runs: unopened customers are lost after the open window', () {
       for (var seed = 1; seed <= 20; seed++) {
         final s = newSession(seed: seed);
         final placed = <int, double>{};
@@ -413,8 +425,8 @@ void main() {
           for (final e in s.drainEvents()) {
             if (e is CustomerLost) {
               final waited = s.elapsed - placed[e.customerId]!;
-              expect(waited, greaterThanOrEqualTo(20.0 - 1e-6));
-              expect(waited, lessThan(20.0 + 0.11));
+              expect(waited, greaterThanOrEqualTo(5.0 - 1e-6));
+              expect(waited, lessThan(5.0 + 0.11));
             }
           }
         }
@@ -469,10 +481,10 @@ void main() {
       advance(s, 17.5);
       final second = s.customers[1], third = s.customers[2];
       s.selectCustomer(third.id);
-      advance(s, 35.0 - s.elapsed + 0.05); // first customer lost at 35
+      advance(s, 30.0 - s.elapsed + 0.05); // first customer lost at 30
       expect(s.selectedCustomerId, third.id); // explicit choice kept
-      advance(s, 36.0 - s.elapsed + 0.05); // second lost at 36
-      advance(s, 37.0 - s.elapsed + 0.05); // third (selected) lost at 37
+      advance(s, 31.0 - s.elapsed + 0.05); // second lost at 31
+      advance(s, 32.0 - s.elapsed + 0.05); // third (selected) lost at 32
       expect(s.customers, isEmpty);
       expect(s.selectedCustomerId, isNull);
       expect(second.status, CustomerStatus.lost);
@@ -483,17 +495,17 @@ void main() {
       advance(s, 17.5);
       final first = s.customers[0], second = s.customers[1];
       expect(s.selectedCustomerId, first.id);
-      advance(s, 35.1 - s.elapsed);
+      advance(s, 30.1 - s.elapsed);
       expect(first.status, CustomerStatus.lost);
       expect(s.selectedCustomerId, second.id);
     });
 
     test('a new customer takes the freed slot; others do not move', () {
-      final s = scripted([15, 16, 17, 40]);
-      advance(s, 36.5); // first and second are gone (35, 36)
+      final s = scripted([15, 16, 17, 31.5]);
+      advance(s, 31.4); // first and second are gone (30, 31)
       final third = s.customers.single;
       expect(third.slot, 2);
-      advance(s, 4.0);
+      advance(s, 0.3);
       final fourth = s.customers.last;
       expect(fourth.id, 4);
       expect(fourth.slot, 0);
@@ -523,7 +535,7 @@ void main() {
     test(
       '3 waiting at 180 are unfinished, not lost; nothing counted twice',
       () {
-        final s = scripted([165, 166, 167]);
+        final s = scripted([166, 167, 168]);
         advance(s, 200);
         expect(s.phase, SessionPhase.ended);
         expect(s.stats.generated, 3);

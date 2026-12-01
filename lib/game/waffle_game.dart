@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 
 import '../data/game_config.dart';
 import '../data/ingredient_catalog.dart';
+import '../domain/models/customer_state.dart';
 import '../domain/models/ingredient.dart';
 import '../domain/models/run_stats.dart';
 import '../domain/session/game_session.dart';
@@ -165,6 +166,19 @@ class WaffleGame extends FlameGame {
   void serve(FxShake src) => _feedback(session.serve(), src);
   void selectCustomer(int id, FxShake src) =>
       _feedback(session.selectCustomer(id), src);
+  void fillBin(String id, FxShake src) => _feedback(session.fillBin(id), src);
+
+  /// Tap on a customer or its ticket: opens a closed order, otherwise
+  /// selects the customer for serving.
+  void tapCustomer(int id, [FxShake? src]) {
+    Customer? c;
+    for (final x in session.customers) {
+      if (x.id == id) c = x;
+    }
+    if (c == null) return;
+    final r = c.isOpen ? session.selectCustomer(id) : session.openOrder(id);
+    if (src != null) _feedback(r, src);
+  }
 
   void _feedback(CommandResult r, FxShake src) {
     switch (r) {
@@ -189,6 +203,9 @@ class WaffleGame extends FlameGame {
       case CommandResult.alreadyAdded:
         src.shake();
       case CommandResult.nothingToClear:
+      case CommandResult.orderNotOpen:
+      case CommandResult.alreadyFilled:
+      case CommandResult.notInPrep:
       case CommandResult.locked:
       case CommandResult.unknownIngredient:
       case CommandResult.wrongCategory:

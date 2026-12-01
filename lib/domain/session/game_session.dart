@@ -74,6 +74,9 @@ class GameSession {
   final Board board = Board();
   String? selectedDrink;
 
+  /// Fruit/topping bins that have been filled during prep (never empties).
+  final Set<String> filledBins = <String>{};
+
   final List<Customer> customers = []; // present customers, arrival order
   int? selectedCustomerId;
   final RunStats stats = RunStats();
@@ -112,14 +115,33 @@ class GameSession {
       .where((c) => c.status == CustomerStatus.waiting)
       .toList(growable: false);
 
+  /// Waiting customers whose order has been opened, oldest first.
+  List<Customer> get openCustomers => customers
+      .where((c) => c.status == CustomerStatus.waiting && c.isOpen)
+      .toList(growable: false);
+
   Customer? get selectedCustomer {
     for (final c in customers) {
-      if (c.id == selectedCustomerId && c.status == CustomerStatus.waiting) {
+      if (c.id == selectedCustomerId &&
+          c.status == CustomerStatus.waiting &&
+          c.isOpen) {
         return c;
       }
     }
     return null;
   }
+
+  /// The fruit/topping bins that exist for this run.
+  Iterable<String> get binIds => IngredientCatalog.unlocked(unlockedIds)
+      .where(
+        (i) =>
+            i.category == IngredientCategory.fruit ||
+            i.category == IngredientCategory.topping,
+      )
+      .map((i) => i.id);
+
+  /// Fruits/toppings are bins (need filling); sauces/drinks are not.
+  bool binFilled(String id) => filledBins.contains(id);
 
   List<GameEvent> drainEvents() {
     final out = List<GameEvent>.of(_events);
@@ -140,9 +162,15 @@ class GameSession {
       machineStatus = MachineStatus.cooked;
     }
 
+    if (_reached(GameConfig.prepDuration)) _autoFillBins();
+
     for (final c in List<Customer>.of(customers)) {
-      if (c.status == CustomerStatus.waiting &&
-          elapsed - c.orderPlacedAt >= GameConfig.patienceDuration - _eps) {
+      if (c.status != CustomerStatus.waiting) continue;
+      final opened = c.orderOpenedAt;
+      final expired = opened == null
+          ? elapsed - c.orderPlacedAt >= GameConfig.orderOpenWindow - _eps
+          : elapsed - opened >= GameConfig.patienceDuration - _eps;
+      if (expired) {
         c.status = CustomerStatus.lost;
         stats.lost++;
         difficulty.recordLost();
@@ -155,19 +183,26 @@ class GameSession {
       _endSession();
       return;
     }
-    if (_reached(GameConfig.prepDuration) &&
-        spawnPolicy.shouldSpawn(
+    if (_reached(GameConfig.prepDuration)) {
+      // A policy may release a whole group at once (opening three).
+      for (var i = 0; i < GameConfig.maxWaitingCustomers; i++) {
+        final go = spawnPolicy.shouldSpawn(
           SpawnContext(
             elapsed: elapsed,
             waitingCount: waitingCustomers.length,
             spawnedCount: _spawned,
             lastSlotFreedAt: _lastSlotFreedAt,
           ),
-        )) {
-      _spawnCustomer();
+        );
+        if (!go) break;
+        _spawnCustomer();
+      }
     }
     _ensureSelection();
   }
+
+  /// At the end of prep every bin that is still empty fills itself.
+  void _autoFillBins() => filledBins.addAll(binIds);
 
   void _endSession() {
     _ended = true;
@@ -225,16 +260,49 @@ class GameSession {
 
   void _ensureSelection() {
     if (selectedCustomer != null) return;
-    final waiting = waitingCustomers;
-    selectedCustomerId = waiting.isEmpty ? null : waiting.first.id;
+    final open = openCustomers;
+    selectedCustomerId = open.isEmpty ? null : open.first.id;
   }
 
   // ---- Commands ----
 
   bool get _inService => !paused && phase == SessionPhase.service;
+  bool get _inPrep => !paused && phase == SessionPhase.prep;
+
+  /// Fills a fruit/topping bin (prep only; one tap, never empties again).
+  CommandResult fillBin(String id) {
+    if (!_inPrep) return CommandResult.notInPrep;
+    final item = IngredientCatalog.byId(id);
+    if (item == null) return CommandResult.unknownIngredient;
+    if (item.category != IngredientCategory.fruit &&
+        item.category != IngredientCategory.topping) {
+      return CommandResult.wrongCategory;
+    }
+    if (!unlockedIds.contains(id)) return CommandResult.locked;
+    if (!filledBins.add(id)) return CommandResult.alreadyFilled;
+    return CommandResult.accepted;
+  }
+
+  /// Opens a closed order (starts its patience). Idempotent for open orders.
+  CommandResult openOrder(int id) {
+    if (!_inService) return CommandResult.notInService;
+    final match = customers.where(
+      (c) => c.id == id && c.status == CustomerStatus.waiting,
+    );
+    if (match.isEmpty) return CommandResult.noSuchCustomer;
+    final c = match.first;
+    if (!c.isOpen) {
+      c.orderOpenedAt = elapsed;
+      _ensureSelection();
+    }
+    return CommandResult.accepted;
+  }
 
   CommandResult tapMachine() {
-    if (!_inService) return CommandResult.notInService;
+    // Cooking is allowed during prep and service.
+    if (paused || phase == SessionPhase.ended) {
+      return CommandResult.notInService;
+    }
     switch (machineStatus) {
       case MachineStatus.cooking:
         return CommandResult.machineBusy;
@@ -293,6 +361,7 @@ class GameSession {
       (c) => c.id == id && c.status == CustomerStatus.waiting,
     );
     if (match.isEmpty) return CommandResult.noSuchCustomer;
+    if (!match.first.isOpen) return CommandResult.orderNotOpen;
     selectedCustomerId = id;
     return CommandResult.accepted;
   }

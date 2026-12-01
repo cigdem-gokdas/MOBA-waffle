@@ -6,7 +6,9 @@ import 'spawn_policy.dart';
 
 /// Real arrival scheduler.
 ///
-/// - First customer exactly at [GameConfig.firstCustomerAt].
+/// - The first [GameConfig.initialCustomers] customers arrive together,
+///   exactly at [GameConfig.firstCustomerAt] (the caller keeps asking until
+///   [shouldSpawn] returns false).
 /// - After every spawn the next one is scheduled at `now + U(min, max)` where
 ///   the range comes from the [DifficultyController].
 /// - If the waiting cap is reached when the scheduled time arrives, it waits;
@@ -27,6 +29,7 @@ class CustomerSpawner implements SpawnPolicy {
 
   double _nextAt = GameConfig.firstCustomerAt;
   bool _blockedByCapacity = false;
+  int _initialLeft = GameConfig.initialCustomers;
 
   /// Session time at which the next customer is scheduled.
   double get nextScheduledAt => _nextAt;
@@ -47,6 +50,10 @@ class CustomerSpawner implements SpawnPolicy {
       }
     }
     _blockedByCapacity = false;
+    if (_initialLeft > 0) {
+      _initialLeft--;
+      if (_initialLeft > 0) return true; // rest of the opening group
+    }
     final r = difficulty.spawnIntervalRange();
     _nextAt = ctx.elapsed + r.min + _rng.nextDouble() * (r.max - r.min);
     return true;

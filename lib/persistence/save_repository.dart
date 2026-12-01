@@ -9,16 +9,10 @@ import '../domain/models/settings_state.dart';
 
 /// Everything stored in the save file.
 class SaveData {
-  SaveData({
-    required this.progress,
-    required this.settings,
-    this.lastRunId,
-  });
+  SaveData({required this.progress, required this.settings, this.lastRunId});
 
-  factory SaveData.defaults() => SaveData(
-    progress: PlayerProgress.initial(),
-    settings: SettingsState(),
-  );
+  factory SaveData.defaults() =>
+      SaveData(progress: PlayerProgress.initial(), settings: SettingsState());
 
   final PlayerProgress progress;
   final SettingsState settings;

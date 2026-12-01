@@ -88,13 +88,29 @@ void main() {
     },
   );
 
-  testWithGame<WaffleGame>('taps are ignored during prep', makeGame, (
-    game,
-  ) async {
-    await game.ready();
-    tap(game.world.children.query<WaffleMachine>().first);
-    expect(game.session.machineStatus, MachineStatus.empty);
-  });
+  testWithGame<WaffleGame>(
+    'prep: bins start empty, tap fills, machine cooks, sauces ignored',
+    makeGame,
+    (game) async {
+      await game.ready();
+      game.render(Canvas(PictureRecorder())); // empty bins render
+      final bins = game.world.children.query<IngredientBin>().toList();
+      expect(bins.every((b) => !b.filled), isTrue);
+      final muz = one<IngredientBin>(game, (b) => b.item.id == 'muz');
+      tap(muz);
+      expect(muz.filled, isTrue);
+      expect(game.session.binFilled('cilek'), isFalse);
+      game.render(Canvas(PictureRecorder()));
+      tap(one<SauceBottle>(game, (b) => b.item.id == 'cikolata_sos'));
+      tap(one<DrinkButton>(game, (b) => b.item.id == 'su'));
+      expect(game.session.board.extras, isEmpty);
+      expect(game.session.selectedDrink, isNull);
+      tap(game.world.children.query<WaffleMachine>().first);
+      expect(game.session.machineStatus, MachineStatus.cooking);
+      await run(game, GameConfig.prepDuration + 0.1);
+      expect(bins.every((b) => b.filled), isTrue); // auto-filled at 15
+    },
+  );
 
   testWithGame<WaffleGame>('machine tap then 4s shows cooked', makeGame, (
     game,
@@ -167,6 +183,10 @@ void main() {
     await run(game, GameConfig.cookDuration);
     draw();
     tap(machine);
+    for (final s in game.world.children.query<CustomerSlot>()) {
+      tap(s.ticket!);
+    }
+    draw(); // opened tickets
     for (final id in ['muz', 'cilek', 'damla_cikolata', 'pasta_susu']) {
       tap(one<IngredientBin>(game, (b) => b.item.id == id));
     }
@@ -176,7 +196,7 @@ void main() {
     tap(one<DrinkButton>(game, (b) => b.item.id == 'cay'));
     await run(game, 0.5);
     draw();
-    await run(game, 11); // ticket urgent (<= 5s left)
+    await run(game, 10); // ticket urgent (<= 5s left)
     draw();
     await run(game, 170); // ended
     draw();
@@ -325,6 +345,13 @@ void slotsTests() {
           .map((s) => s.ticket!)
           .toList();
       expect(tickets, hasLength(3));
+      // closed orders cannot be selected; tapping a ticket opens it
+      expect(tickets.every((t) => !t.customer.isOpen), isTrue);
+      expect(game.session.selectedCustomerId, isNull);
+      for (final t in tickets) {
+        tap(t);
+      }
+      expect(tickets.every((t) => t.customer.isOpen), isTrue);
       // oldest (slot 0) is selected; tapping slot 2's ticket selects it
       expect(tickets[0].selected, isTrue);
       expect(tickets[2].selected, isFalse);
@@ -341,21 +368,36 @@ void slotsTests() {
   );
 
   testWithGame<WaffleGame>(
+    'tapping the customer (not the ticket) opens the order',
+    () => scriptedGame([15]),
+    (game) async {
+      await game.ready();
+      await run(game, 15.5);
+      final slot = game.world.children.query<CustomerSlot>().first;
+      expect(slot.shown!.isOpen, isFalse);
+      slot.onTapDown(createTapDownEvents(game: game));
+      expect(slot.shown!.isOpen, isTrue);
+      expect(game.session.selectedCustomerId, slot.shown!.id);
+    },
+  );
+
+  testWithGame<WaffleGame>(
     'customers keep their slot; new one takes free slot',
-    () => scriptedGame([15, 16, 17, 36.2]),
+    () => scriptedGame([15, 16, 17, 21.2]),
     (game) async {
       await game.ready();
       await run(game, 17.5);
       final slotComps = game.world.children.query<CustomerSlot>().toList();
       final ticket2 = slotComps[2].ticket;
       final cust2 = slotComps[2].shown;
-      await run(game, 35.5 - game.session.elapsed); // customer in slot 0 left
+      tap(slotComps[1].ticket!); // open slots 1 and 2 (slot 0 stays closed)
+      tap(ticket2!);
+      await run(game, 20.5 - game.session.elapsed); // slot 0 never opened
       expect(slotComps[0].shown, isNull);
       expect(slotComps[1].shown, isNotNull);
       expect(slotComps[2].ticket, same(ticket2));
-      await run(game, 36.5 - game.session.elapsed); // slot 1 left, new arrived
-      expect(slotComps[1].shown, isNull);
-      expect(slotComps[0].shown, isNotNull); // new customer took the free slot
+      await run(game, 21.5 - game.session.elapsed); // new one arrived
+      expect(slotComps[0].shown, isNotNull); // took the free slot
       expect(slotComps[0].shown!.id, 4);
       expect(slotComps[2].shown, same(cust2));
       expect(slotComps[2].ticket, same(ticket2));
@@ -367,11 +409,14 @@ void slotsTests() {
     () => scriptedGame([15, 15.5, 16]),
     (game) async {
       await game.ready();
-      await run(game, 31.0);
+      await run(game, 16.1);
       final tickets = game.world.children
           .query<CustomerSlot>()
           .map((s) => s.ticket!)
           .toList();
+      expect(tickets.every((t) => !t.urgent), isTrue); // closed: never urgent
+      tickets.forEach(tap); // opened at 16.1
+      await run(game, 10.5); // 4.6s of patience left
       expect(tickets.every((t) => t.urgent), isTrue);
       await run(game, 0.3);
       game.render(Canvas(PictureRecorder()));

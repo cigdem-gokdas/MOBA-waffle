@@ -50,8 +50,32 @@ class _Bot {
 
   void step() {
     final s = session;
-    if (s.phase != SessionPhase.service || s.elapsed < _nextAt) return;
-    final waiting = s.waitingCustomers;
+    if (s.elapsed < _nextAt) return;
+    if (s.phase == SessionPhase.prep) {
+      // Fill every bin, then start the first waffle.
+      for (final id in s.binIds) {
+        if (!s.binFilled(id)) {
+          s.fillBin(id);
+          _nextAt = s.elapsed + 0.4;
+          return;
+        }
+      }
+      if (s.machineStatus == MachineStatus.empty && !s.board.hasWaffle) {
+        s.tapMachine();
+        _nextAt = s.elapsed + 0.4;
+      }
+      return;
+    }
+    if (s.phase != SessionPhase.service) return;
+    // Open any closed order first (one quick tap each).
+    for (final c in s.waitingCustomers) {
+      if (!c.isOpen) {
+        s.openOrder(c.id);
+        _nextAt = s.elapsed + 0.4;
+        return;
+      }
+    }
+    final waiting = s.openCustomers;
     if (!s.board.hasWaffle) {
       // Cooking does not depend on customers (a human pre-cooks).
       switch (s.machineStatus) {

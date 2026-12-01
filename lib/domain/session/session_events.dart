@@ -15,7 +15,10 @@ enum CommandResult {
   alreadyAdded,
   nothingToClear,
   noSuchCustomer,
-  noCustomerSelected;
+  noCustomerSelected,
+  orderNotOpen,
+  alreadyFilled,
+  notInPrep;
 
   bool get isAccepted =>
       this == accepted || this == servedCorrect || this == servedIncorrect;

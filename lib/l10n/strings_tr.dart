@@ -27,6 +27,7 @@ abstract final class Tr {
   static const String hintAlreadyAdded = 'Zaten eklendi';
   static const String hintNoCustomer = 'Müşteri yok';
   static const String selected = 'Seçili';
+  static const String fillBin = 'Doldur';
   static const String cuttingBoard = 'Kesme Tahtası';
 
   // Temporary end-of-run text (real results screen is M5)

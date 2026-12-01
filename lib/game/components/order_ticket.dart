@@ -27,9 +27,11 @@ class OrderTicket extends TapTarget {
   final Map<String, Sprite?> _icons = {};
   double _t = 0;
 
-  bool get selected => game.session.selectedCustomerId == customer.id;
+  bool get selected =>
+      customer.isOpen && game.session.selectedCustomerId == customer.id;
   double get remaining => customer.remainingPatience(game.session.elapsed);
-  bool get urgent => remaining <= GameConfig.urgencyThreshold;
+  bool get urgent =>
+      customer.isOpen && remaining <= GameConfig.urgencyThreshold;
 
   @override
   Future<void> onLoad() async {
@@ -45,7 +47,7 @@ class OrderTicket extends TapTarget {
   }
 
   @override
-  void onTap() => game.selectCustomer(customer.id, this);
+  void onTap() => game.tapCustomer(customer.id, this);
 
   /// Visual card height for this order: grows with the item rows, bottom
   /// anchored on the counter edge so the customer's face stays visible.
@@ -57,8 +59,56 @@ class OrderTicket extends TapTarget {
     ),
   );
 
+  void _paintClosed(Canvas canvas, Rect area) {
+    final r = Rect.fromLTWH(
+      area.left,
+      area.bottom - Layout.ticketMinVisualH,
+      area.width,
+      Layout.ticketMinVisualH,
+    );
+    final left = customer.remainingOpenWindow(game.session.elapsed);
+    final frac = (left / GameConfig.orderOpenWindow).clamp(0.0, 1.0);
+    final pulse = 0.5 + 0.5 * sin(_t * 8);
+    canvas.drawRRect(rr(r, 14), Paint()..color = kCream);
+    canvas.drawRRect(
+      rr(r.deflate(3), 14),
+      Paint()
+        ..color = Color.lerp(
+          const Color(0xFFFF9F1C),
+          const Color(0xFFD62828),
+          pulse * (1 - frac),
+        )!
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6,
+    );
+    final bar = Rect.fromLTWH(r.left + 16, r.top + 16, r.width - 32, 12);
+    canvas.drawRRect(rr(bar, 6), Paint()..color = const Color(0x33000000));
+    canvas.drawRRect(
+      rr(Rect.fromLTWH(bar.left, bar.top, bar.width * frac, bar.height), 6),
+      Paint()..color = const Color(0xFFFF9F1C),
+    );
+    drawText(
+      canvas,
+      '!',
+      Offset(r.center.dx, r.center.dy - 6),
+      size: 96,
+      color: const Color(0xFFD62828),
+    );
+    drawText(
+      canvas,
+      '${left.ceil()}',
+      Offset(r.center.dx, r.bottom - 26),
+      size: 28,
+      color: kWoodDark,
+    );
+  }
+
   @override
   void paintBody(Canvas canvas, Rect area) {
+    if (!customer.isOpen) {
+      _paintClosed(canvas, area);
+      return;
+    }
     final r = Rect.fromLTWH(
       area.left,
       area.bottom - cardHeight,

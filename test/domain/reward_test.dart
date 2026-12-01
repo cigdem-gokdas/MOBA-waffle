@@ -9,35 +9,35 @@ import 'test_helpers.dart';
 void main() {
   group('RewardCalculator.orderReward', () {
     test('formula examples', () {
-      // base 10 + 2/item + round(10 * remaining / 20)
+      // base 10 + 2/item + round(10 * remaining / 15)
       expect(
         RewardCalculator.orderReward(itemCount: 0, remainingPatience: 0),
         10,
       );
       expect(
-        RewardCalculator.orderReward(itemCount: 1, remainingPatience: 20),
+        RewardCalculator.orderReward(itemCount: 1, remainingPatience: 15),
         22,
       );
       expect(
-        RewardCalculator.orderReward(itemCount: 3, remainingPatience: 15),
-        24,
+        RewardCalculator.orderReward(itemCount: 3, remainingPatience: 7.5),
+        21,
       );
-      // 10 * 7.5 / 20 = 3.75 -> 4
+      // 10 * 5.625 / 15 = 3.75 -> 4
       expect(
-        RewardCalculator.orderReward(itemCount: 2, remainingPatience: 7.5),
+        RewardCalculator.orderReward(itemCount: 2, remainingPatience: 5.625),
         18,
       );
       // max: 4 extras + drink, full patience
       expect(
-        RewardCalculator.orderReward(itemCount: 5, remainingPatience: 20),
+        RewardCalculator.orderReward(itemCount: 5, remainingPatience: 15),
         30,
       );
     });
 
     test('speed bonus rounds half up and is monotonic', () {
-      // 10 * 1 / 20 = 0.5 -> 1
+      // 10 * 0.75 / 15 = 0.5 -> 1
       expect(
-        RewardCalculator.orderReward(itemCount: 0, remainingPatience: 1),
+        RewardCalculator.orderReward(itemCount: 0, remainingPatience: 0.75),
         11,
       );
       var prev = -1;

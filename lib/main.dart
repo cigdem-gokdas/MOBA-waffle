@@ -30,11 +30,8 @@ Future<void> main() async {
       initial: data.progress,
       settings: data.settings,
       lastRunId: data.lastRunId,
-      onChanged: (p) => repo.save(
-        p,
-        created.settings,
-        lastRunId: created.lastRunId,
-      ),
+      onChanged: (p) =>
+          repo.save(p, created.settings, lastRunId: created.lastRunId),
     );
     store = created;
   }

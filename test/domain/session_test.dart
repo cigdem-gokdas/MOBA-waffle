@@ -44,7 +44,7 @@ void main() {
       expect(s.customers, isEmpty);
       advance(s, 0.1);
       expect(s.phase, SessionPhase.service);
-      expect(s.customers, hasLength(1));
+      expect(s.customers, hasLength(3));
       expect(s.customers.first.orderPlacedAt, closeTo(15.0, 0.02));
     });
 
@@ -79,36 +79,41 @@ void main() {
   });
 
   group('patience', () {
-    test('starts at order placement and is lost at exactly 20s, once', () {
+    test('starts at order opening and is lost at exactly 15s, once', () {
       final s = newSession();
       toService(s);
       final c = s.customers.first;
-      final placed = c.orderPlacedAt;
-      advance(s, 19.9);
+      final placed = c.orderOpenedAt!;
+      advance(s, 14.9);
       expect(s.customers, contains(c));
       expect(c.remainingPatience(s.elapsed), greaterThan(0));
       advance(s, 0.2);
-      expect(s.stats.lost, 1);
+      expect(s.stats.lost, 3); // the whole opening group, once each
       expect(c.status, CustomerStatus.lost);
       expect(s.customers, isNot(contains(c)));
-      expect(s.elapsed - placed, greaterThanOrEqualTo(20.0 - 1e-6));
+      expect(s.elapsed - placed, greaterThanOrEqualTo(15.0 - 1e-6));
       s.tick(0.05);
-      expect(s.stats.lost, 1);
+      expect(s.stats.lost, 3);
       final lostEvents = s.drainEvents().whereType<CustomerLost>();
-      expect(lostEvents, hasLength(1));
+      expect(lostEvents.where((e) => e.customerId == c.id), hasLength(1));
     });
 
-    test('a second customer arrives within the scheduled interval', () {
+    test('after the opening group the next customer waits for a free slot', () {
       final s = newSession();
       toService(s);
+      expect(s.customers, hasLength(3));
+      expect(s.customers.map((c) => c.slot), [0, 1, 2]);
+      advance(s, 14.9); // 29.9: schedule is long due but all slots are taken
+      expect(s.customers, hasLength(3));
+      expect(s.stats.generated, 3);
+      advance(s, 0.2); // opening group leaves at 30.0
+      expect(s.customers, isEmpty);
+      advance(s, 0.7); // 30.8: still within the 1s delay
+      expect(s.customers, isEmpty);
+      advance(s, 0.3); // 31.1
       expect(s.customers, hasLength(1));
-      // perf starts at 0.3 -> interval is at most 11 - 6*0.3 = 9.2s.
-      advance(s, 9.3);
-      expect(s.customers, hasLength(2));
-      expect(s.customers.last.id, 2);
-      expect(s.customers.last.order.id, 2);
-      expect(s.customers.first.slot, 0);
-      expect(s.customers.last.slot, 1);
+      expect(s.customers.single.id, 4);
+      expect(s.customers.single.slot, 0);
     });
   });
 
@@ -136,10 +141,14 @@ void main() {
       },
     );
 
-    test('machine rejected during prep', () {
+    test('machine works during prep; cooked waffle can be moved to board', () {
       final s = newSession();
-      expect(s.tapMachine(), CommandResult.notInService);
-      expect(s.machineStatus, MachineStatus.empty);
+      expect(s.tapMachine(), CommandResult.accepted);
+      advance(s, 4.0);
+      expect(s.machineStatus, MachineStatus.cooked);
+      expect(s.tapMachine(), CommandResult.accepted);
+      expect(s.board.hasWaffle, isTrue);
+      expect(s.phase, SessionPhase.prep);
     });
   });
 
@@ -246,7 +255,7 @@ void main() {
       final c = hooked.customers.first;
       prepareCorrectOrder(hooked);
       expect(hooked.serve(), CommandResult.servedCorrect);
-      expect(hooked.customers, isEmpty);
+      expect(hooked.customers, isNot(contains(c)));
       expect(c.status, CustomerStatus.served);
       expect(hooked.stats.correct, 1);
       expect(hooked.stats.patienceAtServe, hasLength(1));

@@ -1,4 +1,5 @@
 import 'package:flame/components.dart';
+import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
 
 import '../../domain/models/customer_state.dart';
@@ -9,7 +10,8 @@ import 'order_ticket.dart';
 
 /// Shows the customer occupying display slot [index] (0 = left): sprite +
 /// order ticket. A customer keeps its slot until it leaves.
-class CustomerSlot extends PositionComponent with HasGameReference<WaffleGame> {
+class CustomerSlot extends PositionComponent
+    with HasGameReference<WaffleGame>, TapCallbacks {
   CustomerSlot(this.index)
     : super(
         position: Vector2(Layout.slotRect(index).left, 0),
@@ -43,6 +45,14 @@ class CustomerSlot extends PositionComponent with HasGameReference<WaffleGame> {
     game.spriteFor('assets/images/customers/customer_$n.png').then((s) {
       if (shown == c) _sprite = s;
     });
+  }
+
+  /// Tapping the customer (anywhere in the slot but the ticket) opens or
+  /// selects its order.
+  @override
+  void onTapDown(TapDownEvent event) {
+    final c = shown;
+    if (c != null) game.tapCustomer(c.id, ticket);
   }
 
   @override
