@@ -11,8 +11,8 @@ const _frame = Rect.fromLTWH(0, 0, Layout.width, Layout.height);
 void _check(Set<String> unlocked) {
   final rects = Layout.tapRects(unlocked);
   final all = IngredientCatalog.unlocked(unlocked).length;
-  // every unlocked item has a rect, plus machine/dough/trash/serve/3 tickets
-  expect(rects.length, all + 7);
+  // every unlocked item has a rect, plus machine/dough/trash/serve/pause/3 tickets
+  expect(rects.length, all + 8);
   final e = rects.entries.toList();
   final blocked = <String, Rect>{
     'timer': Layout.timerHud,

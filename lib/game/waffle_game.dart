@@ -17,6 +17,7 @@ import 'components/cutting_board.dart';
 import 'components/drink_button.dart';
 import 'components/feedback_fx.dart';
 import 'components/ingredient_bin.dart';
+import 'components/pause_button.dart';
 import 'components/prep_countdown.dart';
 import 'components/sauce_bottle.dart';
 import 'components/serve_button.dart';
@@ -47,7 +48,11 @@ class WaffleGame extends FlameGame {
            width: GameConfig.logicalWidth,
            height: GameConfig.logicalHeight,
          ),
-       );
+       ) {
+    // Backgrounding is handled by the hosting screen (pauseGame + panel);
+    // Flame's own pause-then-auto-resume must not interfere (design §11).
+    pauseWhenBackgrounded = false;
+  }
 
   final GameSession session;
   final void Function(RunStats stats)? onSessionEnded;
@@ -79,6 +84,7 @@ class WaffleGame extends FlameGame {
       board,
       TrashButton(),
       ServeButton(),
+      PauseButton(),
       SessionTimerHud(),
       CoinHud(),
       PrepCountdown(),
@@ -116,8 +122,34 @@ class WaffleGame extends FlameGame {
     }
   }
 
+  /// Name of the Flutter overlay (pause / settings panel) shown while paused.
+  static const String pauseOverlay = 'pause';
+
+  bool get isPaused => session.paused;
+
+  /// Freezes the run (session clock + engine) and shows the pause panel.
+  /// No-op when already paused or the run has ended.
+  void pauseGame() {
+    if (session.paused || session.phase == SessionPhase.ended) return;
+    session.paused = true;
+    pauseEngine();
+    // Headless games (tests) have no overlay builder registered.
+    if (overlays.registeredOverlays.contains(pauseOverlay)) {
+      overlays.add(pauseOverlay);
+    }
+  }
+
+  /// Continues the run. Only ever called from the player's "Devam" tap.
+  void resumeGame() {
+    if (!session.paused) return;
+    overlays.remove(pauseOverlay);
+    session.paused = false;
+    resumeEngine();
+  }
+
   @override
   void update(double dt) {
+    if (session.paused) return;
     session.tick(dt);
     _handleEvents();
     super.update(dt);

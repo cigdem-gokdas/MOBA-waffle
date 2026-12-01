@@ -12,18 +12,19 @@ class SauceBottle extends IngredientTarget {
       rr(r.deflate(2), 12),
       Paint()..color = const Color(0x33FFFFFF),
     );
-    final art = Rect.fromLTWH(r.left, r.top + 4, r.width, r.height - 30);
+    final art = Rect.fromLTWH(r.left, r.top + 4, r.width, r.height - 44);
     final s = sprite;
     if (s != null) {
       drawSpriteFit(canvas, s, art);
     } else {
       canvas.drawRRect(rr(art.deflate(30), 10), fallbackPaint);
     }
-    drawText(
+    drawLabel(
       canvas,
       label,
-      Offset(r.center.dx, r.bottom - 14),
-      size: 13,
+      Offset(r.center.dx, r.bottom - 21),
+      size: 15,
+      minSize: 11,
       maxWidth: r.width - 6,
     );
   }

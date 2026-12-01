@@ -14,20 +14,22 @@ abstract final class Layout {
   static const double counterY = 340;
 
   // ---- HUD ----
-  /// Compact timer pill, top-left (above the Çay station), so it never eats
-  /// ticket height.
-  static const Rect timerHud = Rect.fromLTWH(30, 6, 190, 42);
+  /// Pause button, top-left corner (>= minTapTarget square).
+  static const Rect pauseButton = Rect.fromLTWH(30, 6, 120, 120);
 
-  /// Running coin counter, right of the timer (clear of Çay/Kahve stations
+  /// Compact timer pill, right of the pause button.
+  static const Rect timerHud = Rect.fromLTWH(160, 6, 190, 42);
+
+  /// Running coin counter, right of the timer (clear of the stations
   /// below and the ticket row).
-  static const Rect coinHud = Rect.fromLTWH(230, 6, 140, 42);
+  static const Rect coinHud = Rect.fromLTWH(360, 6, 150, 42);
 
   /// Prep countdown panel, centered on the 1600x900 frame.
   static const Rect prepBanner = Rect.fromLTWH(490, 280, 620, 340);
 
   // ---- Top-left stations ----
-  static const Rect cayStation = Rect.fromLTWH(30, 54, 130, 278);
-  static const Rect kahveStation = Rect.fromLTWH(168, 54, 130, 278);
+  static const Rect cayStation = Rect.fromLTWH(30, 132, 130, 200);
+  static const Rect kahveStation = Rect.fromLTWH(168, 132, 130, 200);
 
   // ---- Customer area: 3 slots between the stations and the drinks column ----
   static const int slotCount = 3;
@@ -126,6 +128,7 @@ abstract final class Layout {
       'dough': dough,
       'trash': trashButton,
       'serve': serveButton,
+      'pause': pauseButton,
       for (var i = 0; i < slotCount; i++) 'ticket$i': ticketRect(i),
     };
     final items = IngredientCatalog.unlocked(unlocked);

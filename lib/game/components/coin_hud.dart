@@ -41,13 +41,16 @@ class CoinHud extends PositionComponent with HasGameReference<WaffleGame> {
     final r = Rect.fromLTWH(0, 0, width, height);
     canvas.drawRRect(rr(r, 21), Paint()..color = const Color(0xCC3B2412));
     drawCoin(canvas, Offset(24, height / 2), 14);
-    drawText(
+    // Number centered in the space right of the coin.
+    drawLabel(
       canvas,
       '$coins',
-      Offset(46, height / 2),
-      size: 28,
+      Offset(46 + (width - 46 - 8) / 2, height / 2),
+      size: 30,
+      minSize: 22,
+      maxLines: 1,
+      maxWidth: width - 46 - 8,
       color: const Color(0xFFFFE08A),
-      centered: false,
     );
   }
 }

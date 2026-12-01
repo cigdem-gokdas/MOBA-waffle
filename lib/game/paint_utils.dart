@@ -68,3 +68,42 @@ Size measureText(String s, double size, {FontWeight weight = FontWeight.w700}) {
   )..layout();
   return tp.size;
 }
+
+/// Draws a centered label that wraps to at most [maxLines] lines; if it still
+/// does not fit, the font shrinks (down to [minSize]) instead of truncating.
+void drawLabel(
+  Canvas canvas,
+  String s,
+  Offset center, {
+  double size = 16,
+  double minSize = 11,
+  Color color = kInk,
+  FontWeight weight = FontWeight.w700,
+  required double maxWidth,
+  int maxLines = 2,
+}) {
+  TextPainter build(double fs, {String? ellipsis}) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: TextStyle(
+        color: color,
+        fontSize: fs,
+        fontWeight: weight,
+        height: 1.05,
+      ),
+    ),
+    textAlign: TextAlign.center,
+    textDirection: TextDirection.ltr,
+    maxLines: maxLines,
+    ellipsis: ellipsis,
+  )..layout(maxWidth: maxWidth);
+
+  var fs = size;
+  var tp = build(fs);
+  while (tp.didExceedMaxLines && fs > minSize) {
+    fs -= 1;
+    tp = build(fs);
+  }
+  if (tp.didExceedMaxLines) tp = build(fs, ellipsis: '…');
+  tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+}

@@ -65,6 +65,10 @@ class GameSession {
   double elapsed = 0;
   bool _ended = false;
 
+  /// While true, [tick] does nothing and commands are ignored. Set by the
+  /// pause menu / app lifecycle; the run's clock never advances while paused.
+  bool paused = false;
+
   MachineStatus machineStatus = MachineStatus.empty;
   double? cookStartedAt;
   final Board board = Board();
@@ -126,7 +130,7 @@ class GameSession {
   // ---- Time ----
 
   void tick(double dt) {
-    if (_ended) return;
+    if (_ended || paused) return;
     elapsed += dt.clamp(0.0, GameConfig.maxFrameDt).toDouble();
     final reachedEnd = _reached(GameConfig.sessionDuration);
     if (reachedEnd) elapsed = GameConfig.sessionDuration;
@@ -227,7 +231,7 @@ class GameSession {
 
   // ---- Commands ----
 
-  bool get _inService => phase == SessionPhase.service;
+  bool get _inService => !paused && phase == SessionPhase.service;
 
   CommandResult tapMachine() {
     if (!_inService) return CommandResult.notInService;

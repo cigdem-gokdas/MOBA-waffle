@@ -34,7 +34,7 @@ class DrinkButton extends TapTarget {
       r.left + 6,
       r.top + 6,
       r.width - 12,
-      r.height - 34,
+      r.height - 50,
     );
     final s = _sprite;
     if (s != null) {
@@ -45,11 +45,12 @@ class DrinkButton extends TapTarget {
         Paint()..color = overlayColor(item.id),
       );
     }
-    drawText(
+    drawLabel(
       canvas,
       Tr.ingredientNames[item.id] ?? item.id,
-      Offset(r.center.dx, r.bottom - 15),
-      size: 17,
+      Offset(r.center.dx, r.bottom - 22),
+      size: 18,
+      minSize: 12,
       maxWidth: r.width - 8,
     );
     if (selected) {

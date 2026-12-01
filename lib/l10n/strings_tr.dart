@@ -11,6 +11,8 @@ abstract final class Tr {
   static const String mainMenu = 'Ana Menü';
   static const String playAgain = 'Tekrar Oyna';
   static const String goToMarket = 'Markete Git';
+  static const String close = 'Kapat';
+  static const String paused = 'Duraklatıldı';
   static const String serve = 'Servis Et';
   static const String trash = 'Çöp';
 
@@ -54,6 +56,8 @@ abstract final class Tr {
   static const String unfinished = 'Yarım Kalan';
   static const String earnedThisRun = 'Bu Turda Kazanılan';
   static const String totalBalance = 'Toplam Bakiye';
+  static const String orderCoins = 'Siparişler';
+  static const String runBonus = 'Tur Bonusu';
 
   // Categories
   static const String catFruits = 'Meyveler';

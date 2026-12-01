@@ -6,14 +6,31 @@ import 'package:flutter/material.dart';
 import '../app/progress_store.dart';
 import '../domain/models/run_stats.dart';
 import '../game/waffle_game.dart';
-import '../l10n/strings_tr.dart';
+import 'results_screen.dart';
+import 'settings_panel.dart';
 
-/// Hosts the Flame game. The real results screen arrives in M5.
+/// Hosts the Flame game for one 180 s run.
+///
+/// * End of run: coins are committed once (idempotent run id), the engine is
+///   paused and this route is replaced by [ResultsScreen].
+/// * Pause (button, or the app going inactive/hidden/paused) freezes the
+///   session and shows the pause panel; only "Devam" resumes.
+/// * "Ana Menü" from the pause panel ABANDONS the run: nothing is committed
+///   (no coins for an unfinished run) and the stack pops back to the menu.
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.store});
+  const GameScreen({
+    super.key,
+    required this.store,
+    this.random,
+    this.loadSprites = true,
+  });
 
   /// Unlocked ids are read once, at run start.
   final ProgressStore store;
+
+  /// Tests inject a seeded [Random] / skip sprite loading.
+  final Random? random;
+  final bool loadSprites;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -21,95 +38,72 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late final WaffleGame _game;
-  RunStats? _stats;
+  late final AppLifecycleListener _lifecycle;
 
   /// Unique per run; makes the coin commit idempotent.
   late final String _runId =
       '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 32)}';
   bool _committed = false;
+  bool _showedResults = false;
 
   @override
   void initState() {
     super.initState();
     _game = WaffleGame(
       unlockedIds: widget.store.unlockedIds,
+      random: widget.random,
+      loadSprites: widget.loadSprites,
       onSessionEnded: _onEnded,
+    );
+    // Never auto-resume: coming back to the app leaves the pause panel up.
+    _lifecycle = AppLifecycleListener(
+      onInactive: _game.pauseGame,
+      onHide: _game.pauseGame,
+      onPause: _game.pauseGame,
     );
   }
 
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   void _onEnded(RunStats s) {
+    if (_showedResults) return;
+    _showedResults = true;
     if (!_committed) {
       _committed = true;
       widget.store.commitRun(_runId, s.totalCoins);
     }
-    if (mounted) setState(() => _stats = s);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = _stats;
-    return Scaffold(
-      backgroundColor: const Color(0xFF2B1A0E),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            GameWidget(game: _game),
-            if (stats != null) _TempResults(stats: stats, store: widget.store),
-          ],
-        ),
+    _game.pauseEngine(); // nothing keeps running behind the results
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => ResultsScreen(stats: s, store: widget.store),
       ),
     );
   }
-}
 
-class _TempResults extends StatelessWidget {
-  const _TempResults({required this.stats, required this.store});
-  final RunStats stats;
-  final ProgressStore store;
+  void _abandon() {
+    // Abandoned run: no commit.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+  }
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(fontSize: 22);
-    return Container(
-      color: Colors.black54,
-      alignment: Alignment.center,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                Tr.sessionOver,
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Text('${Tr.completedOrders}: ${stats.correct}', style: style),
-              Text('${Tr.correctOrders}: ${stats.correct}', style: style),
-              Text('${Tr.incorrectServes}: ${stats.incorrect}', style: style),
-              Text('${Tr.lostCustomers}: ${stats.lost}', style: style),
-              Text('${Tr.unfinished}: ${stats.unfinished}', style: style),
-              const SizedBox(height: 8),
-              Text(
-                '${Tr.earnedThisRun}: ${stats.totalCoins}',
-                key: const Key('earnedThisRun'),
-                style: style,
-              ),
-              ListenableBuilder(
-                listenable: store,
-                builder: (_, _) => Text(
-                  '${Tr.totalBalance}: ${store.coins}',
-                  key: const Key('totalBalance'),
-                  style: style,
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text(Tr.mainMenu),
-              ),
-            ],
-          ),
+    return Scaffold(
+      backgroundColor: const Color(0xFF2B1A0E),
+      body: SafeArea(
+        child: GameWidget<WaffleGame>(
+          game: _game,
+          overlayBuilderMap: {
+            WaffleGame.pauseOverlay: (ctx, g) => PauseOverlay(
+              store: widget.store,
+              onResume: g.resumeGame,
+              onMainMenu: _abandon,
+            ),
+          },
         ),
       ),
     );

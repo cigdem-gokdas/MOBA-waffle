@@ -5,9 +5,7 @@ import 'app/progress_store.dart';
 import 'domain/models/player_progress.dart';
 import 'l10n/strings_tr.dart';
 import 'persistence/save_repository.dart';
-import 'screens/game_screen.dart';
-import 'screens/market_screen.dart';
-import 'widgets/coin_icon.dart';
+import 'screens/main_menu_screen.dart';
 
 /// Debug-only: `--dart-define=DEBUG_UNLOCK_ALL=true` starts with every item
 /// unlocked and 5000 coins.
@@ -52,66 +50,7 @@ class MobaWaffleApp extends StatelessWidget {
     return MaterialApp(
       title: Tr.appTitle,
       debugShowCheckedModeBanner: false,
-      home: _PlaceholderScreen(store: store),
-    );
-  }
-}
-
-/// Temporary home; the real main menu arrives in M5.
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen({required this.store});
-  final ProgressStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(Tr.appTitle, style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 12),
-            ListenableBuilder(
-              listenable: store,
-              builder: (_, _) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CoinIcon(size: 28),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${store.coins}',
-                    key: const Key('homeCoins'),
-                    style: const TextStyle(fontSize: 28),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => GameScreen(store: store),
-                    ),
-                  ),
-                  child: const Text(Tr.play, style: TextStyle(fontSize: 28)),
-                ),
-                const SizedBox(width: 16),
-                FilledButton.tonal(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => MarketScreen(store: store),
-                    ),
-                  ),
-                  child: const Text(Tr.market, style: TextStyle(fontSize: 28)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      home: MainMenuScreen(store: store),
     );
   }
 }

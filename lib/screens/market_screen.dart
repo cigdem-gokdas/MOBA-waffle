@@ -63,6 +63,7 @@ class _MarketScreenState extends State<MarketScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFFFF3DC),
         body: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(8, 4, 8, 12),
           child: Column(
             children: [
               _Header(store: widget.store),
@@ -161,7 +162,7 @@ class _CategoryGrid extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (_, _) => GridView.builder(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 230,
           mainAxisExtent: 272,

@@ -9,6 +9,7 @@ import 'package:moba_waffle/domain/session/game_session.dart';
 import 'package:moba_waffle/domain/session/spawn_policy.dart';
 import 'package:moba_waffle/game/components/customer_slot.dart';
 import 'package:moba_waffle/game/components/drink_button.dart';
+import 'package:moba_waffle/game/components/pause_button.dart';
 import 'package:moba_waffle/game/components/prep_countdown.dart';
 import 'package:moba_waffle/game/components/ingredient_bin.dart';
 import 'package:moba_waffle/game/components/sauce_bottle.dart';
@@ -64,6 +65,26 @@ void main() {
         game.world.children.query<IngredientBin>().map((b) => b.item.id),
         contains('kivi'),
       );
+    },
+  );
+
+  testWithGame<WaffleGame>(
+    'pause button pauses; time frozen; resume works',
+    makeGame,
+    (game) async {
+      await game.ready();
+      await run(game, 2);
+      final button = game.world.children.query<PauseButton>().first;
+      expect(button.size.x, greaterThanOrEqualTo(GameConfig.minTapTarget));
+      expect(button.size.y, greaterThanOrEqualTo(GameConfig.minTapTarget));
+      tap(button);
+      expect(game.isPaused, isTrue);
+      final t0 = game.session.elapsed;
+      await run(game, 30);
+      expect(game.session.elapsed, t0);
+      game.resumeGame();
+      await run(game, 1);
+      expect(game.session.elapsed, closeTo(t0 + 1, 1e-6));
     },
   );
 
