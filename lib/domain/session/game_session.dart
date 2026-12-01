@@ -9,6 +9,7 @@ import 'customer_spawner.dart';
 import 'difficulty_controller.dart';
 import 'order_generator.dart';
 import 'order_validator.dart';
+import 'reward_calculator.dart';
 import 'session_events.dart';
 import 'spawn_policy.dart';
 
@@ -173,6 +174,9 @@ class GameSession {
       }
     }
     selectedCustomerId = null;
+    stats.freeze(
+      RewardCalculator.runBonus(correct: stats.correct, lost: stats.lost),
+    );
     _events.add(SessionEnded(stats));
   }
 
@@ -314,6 +318,11 @@ class GameSession {
     customer.status = CustomerStatus.served;
     stats.correct++;
     stats.patienceAtServe.add(remaining);
+    final reward = RewardCalculator.orderReward(
+      itemCount: customer.order.itemCount,
+      remainingPatience: remaining,
+    );
+    stats.addOrderCoins(reward);
     difficulty.recordCorrect(remaining);
     _removeCustomer(customer);
     _events.add(
@@ -322,6 +331,7 @@ class GameSession {
         customer.order.id,
         remaining,
         slot: customer.slot,
+        reward: reward,
       ),
     );
     onOrderCompleted?.call(customer, remaining);

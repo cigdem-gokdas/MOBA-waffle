@@ -16,6 +16,7 @@ void _check(Set<String> unlocked) {
   final e = rects.entries.toList();
   final blocked = <String, Rect>{
     'timer': Layout.timerHud,
+    'coinHud': Layout.coinHud,
     for (var i = 0; i < Layout.slotCount; i++)
       'ticketArea$i': Layout.ticketRect(i),
     'board': Layout.board,
@@ -51,6 +52,12 @@ void _check(Set<String> unlocked) {
   }
   // fixed pieces never collide with the board / its drink slot
   expect(Layout.board.overlaps(Layout.boardDrink), isFalse);
+  expect(Layout.timerHud.overlaps(Layout.coinHud), isFalse);
+  expect(
+    _frame.contains(Layout.coinHud.topLeft) &&
+        _frame.contains(Layout.coinHud.bottomRight),
+    isTrue,
+  );
 }
 
 void main() {

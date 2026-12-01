@@ -37,10 +37,14 @@ class CustomerServed extends GameEvent {
     this.orderId,
     this.remainingPatience, {
     this.slot = 0,
+    this.reward = 0,
   });
   final int customerId;
   final int slot;
   final int orderId;
+
+  /// Coins awarded for this order.
+  final int reward;
   final double remainingPatience;
 }
 

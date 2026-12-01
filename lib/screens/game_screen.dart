@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
@@ -21,13 +23,26 @@ class _GameScreenState extends State<GameScreen> {
   late final WaffleGame _game;
   RunStats? _stats;
 
+  /// Unique per run; makes the coin commit idempotent.
+  late final String _runId =
+      '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 32)}';
+  bool _committed = false;
+
   @override
   void initState() {
     super.initState();
     _game = WaffleGame(
       unlockedIds: widget.store.unlockedIds,
-      onSessionEnded: (s) => setState(() => _stats = s),
+      onSessionEnded: _onEnded,
     );
+  }
+
+  void _onEnded(RunStats s) {
+    if (!_committed) {
+      _committed = true;
+      widget.store.commitRun(_runId, s.totalCoins);
+    }
+    if (mounted) setState(() => _stats = s);
   }
 
   @override
@@ -39,7 +54,7 @@ class _GameScreenState extends State<GameScreen> {
         child: Stack(
           children: [
             GameWidget(game: _game),
-            if (stats != null) _TempResults(stats: stats),
+            if (stats != null) _TempResults(stats: stats, store: widget.store),
           ],
         ),
       ),
@@ -48,8 +63,9 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _TempResults extends StatelessWidget {
-  const _TempResults({required this.stats});
+  const _TempResults({required this.stats, required this.store});
   final RunStats stats;
+  final ProgressStore store;
 
   @override
   Widget build(BuildContext context) {
@@ -68,10 +84,25 @@ class _TempResults extends StatelessWidget {
                 style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
+              Text('${Tr.completedOrders}: ${stats.correct}', style: style),
               Text('${Tr.correctOrders}: ${stats.correct}', style: style),
               Text('${Tr.incorrectServes}: ${stats.incorrect}', style: style),
               Text('${Tr.lostCustomers}: ${stats.lost}', style: style),
               Text('${Tr.unfinished}: ${stats.unfinished}', style: style),
+              const SizedBox(height: 8),
+              Text(
+                '${Tr.earnedThisRun}: ${stats.totalCoins}',
+                key: const Key('earnedThisRun'),
+                style: style,
+              ),
+              ListenableBuilder(
+                listenable: store,
+                builder: (_, _) => Text(
+                  '${Tr.totalBalance}: ${store.coins}',
+                  key: const Key('totalBalance'),
+                  style: style,
+                ),
+              ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),

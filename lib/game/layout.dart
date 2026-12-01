@@ -18,6 +18,10 @@ abstract final class Layout {
   /// ticket height.
   static const Rect timerHud = Rect.fromLTWH(30, 6, 190, 42);
 
+  /// Running coin counter, right of the timer (clear of Çay/Kahve stations
+  /// below and the ticket row).
+  static const Rect coinHud = Rect.fromLTWH(230, 6, 140, 42);
+
   /// Prep countdown panel, centered on the 1600x900 frame.
   static const Rect prepBanner = Rect.fromLTWH(490, 280, 620, 340);
 

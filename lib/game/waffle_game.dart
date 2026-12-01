@@ -11,6 +11,7 @@ import '../domain/models/run_stats.dart';
 import '../domain/session/game_session.dart';
 import '../l10n/strings_tr.dart';
 import 'components/batter_bowl.dart';
+import 'components/coin_hud.dart';
 import 'components/customer_slot.dart';
 import 'components/cutting_board.dart';
 import 'components/drink_button.dart';
@@ -79,6 +80,7 @@ class WaffleGame extends FlameGame {
       TrashButton(),
       ServeButton(),
       SessionTimerHud(),
+      CoinHud(),
       PrepCountdown(),
       for (var i = 0; i < Layout.slotCount; i++) CustomerSlot(i),
     ]);
@@ -173,8 +175,12 @@ class WaffleGame extends FlameGame {
       switch (e) {
         case CustomerArrived():
           break;
-        case CustomerServed(:final slot):
-          _mark(MarkKind.check, Layout.ticketRect(slot).center);
+        case CustomerServed(:final slot, :final reward):
+          final at = Layout.ticketRect(slot).center;
+          _mark(MarkKind.check, at);
+          if (reward > 0) {
+            world.add(CoinPopup(reward, Offset(at.dx, at.dy - 70)));
+          }
         case CustomerLost(:final slot):
           _mark(MarkKind.cross, Layout.ticketRect(slot).center);
         case IncorrectServe():
