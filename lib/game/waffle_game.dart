@@ -1,0 +1,190 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/components.dart';
+import 'package:flame/game.dart';
+
+import '../data/game_config.dart';
+import '../data/ingredient_catalog.dart';
+import '../domain/models/ingredient.dart';
+import '../domain/models/run_stats.dart';
+import '../domain/session/game_session.dart';
+import '../l10n/strings_tr.dart';
+import 'components/batter_bowl.dart';
+import 'components/customer_slot.dart';
+import 'components/cutting_board.dart';
+import 'components/drink_button.dart';
+import 'components/feedback_fx.dart';
+import 'components/ingredient_bin.dart';
+import 'components/prep_countdown.dart';
+import 'components/sauce_bottle.dart';
+import 'components/serve_button.dart';
+import 'components/session_timer_hud.dart';
+import 'components/shop_background.dart';
+import 'components/trash_button.dart';
+import 'components/waffle_machine.dart';
+import 'layout.dart';
+
+/// Flame view of a [GameSession]. The session is the single authority:
+/// every frame `update(dt)` ticks it, then components read its state.
+class WaffleGame extends FlameGame {
+  WaffleGame({
+    Set<String>? unlockedIds,
+    Random? random,
+    GameSession? session,
+    this.onSessionEnded,
+    this.loadSprites = true,
+  })  : session = session ??
+            GameSession(
+              unlockedIds: unlockedIds ?? IngredientCatalog.defaultUnlockedIds,
+              random: random ?? Random(),
+            ),
+        super(
+          world: World(),
+          camera: CameraComponent.withFixedResolution(
+            width: GameConfig.logicalWidth,
+            height: GameConfig.logicalHeight,
+          ),
+        );
+
+  final GameSession session;
+  final void Function(RunStats stats)? onSessionEnded;
+
+  /// Tests pass false to skip image loading (components draw placeholders).
+  final bool loadSprites;
+
+  late final CuttingBoard board;
+  late final WaffleMachine machine;
+  final Map<String, Sprite?> _spriteCache = {};
+
+  @override
+  Color backgroundColor() => const Color(0xFF2B1A0E);
+
+  @override
+  Future<void> onLoad() async {
+    images.prefix = '';
+    camera.viewfinder.anchor = Anchor.topLeft;
+
+    final unlocked = session.unlockedIds;
+    final items = IngredientCatalog.unlocked(unlocked);
+    board = CuttingBoard();
+    machine = WaffleMachine();
+
+    world.addAll([
+      ShopBackground(),
+      BatterBowl(),
+      machine,
+      board,
+      TrashButton(),
+      ServeButton(),
+      SessionTimerHud(),
+      PrepCountdown(),
+      for (var i = 0; i < Layout.slotCount; i++) CustomerSlot(i),
+    ]);
+
+    // Locked ingredients get no component at all.
+    final rects = Layout.tapRects(unlocked);
+    for (final i in items) {
+      final rect = rects[i.id]!;
+      switch (i.category) {
+        case IngredientCategory.fruit:
+        case IngredientCategory.topping:
+          world.add(IngredientBin(i, rect));
+        case IngredientCategory.sauce:
+          world.add(SauceBottle(i, rect));
+        case IngredientCategory.drink:
+          final station = switch (i.id) {
+            'cay' => 'assets/images/drinks/station_cay.png',
+            'kahve' => 'assets/images/drinks/station_kahve.png',
+            _ => null,
+          };
+          world.add(DrinkButton(i, rect, spritePath: station));
+      }
+    }
+  }
+
+  Future<Sprite?> spriteFor(String path) async {
+    if (!loadSprites) return null;
+    if (_spriteCache.containsKey(path)) return _spriteCache[path];
+    try {
+      return _spriteCache[path] = Sprite(await images.load(path));
+    } catch (_) {
+      return _spriteCache[path] = null;
+    }
+  }
+
+  @override
+  void update(double dt) {
+    session.tick(dt);
+    _handleEvents();
+    super.update(dt);
+  }
+
+  // ---- Commands from components (session decides, we show feedback) ----
+
+  void tapMachine(FxShake src) => _feedback(session.tapMachine(), src);
+  void tapIngredient(String id, FxShake src) =>
+      _feedback(session.tapIngredient(id), src);
+  void tapDrink(String id, FxShake src) =>
+      _feedback(session.tapDrink(id), src);
+  void trash(FxShake src) => _feedback(session.trash(), src);
+  void serve(FxShake src) => _feedback(session.serve(), src);
+  void selectCustomer(int id, FxShake src) =>
+      _feedback(session.selectCustomer(id), src);
+
+  void _feedback(CommandResult r, FxShake src) {
+    switch (r) {
+      case CommandResult.notInService:
+        return; // prep / ended: taps are ignored silently
+      case CommandResult.accepted:
+      case CommandResult.servedCorrect:
+      case CommandResult.servedIncorrect:
+        src.pulse();
+      case CommandResult.machineBusy:
+        src.shake();
+        _hint(Tr.hintMachineBusy, src);
+      case CommandResult.boardOccupied:
+        src.shake();
+        _hint(Tr.hintBoardBusy, src);
+      case CommandResult.noWaffleOnBoard:
+        src.shake();
+        _hint(Tr.hintNeedWaffle, src);
+      case CommandResult.noCustomerSelected:
+        src.shake();
+        _hint(Tr.hintNoCustomer, src);
+      case CommandResult.alreadyAdded:
+        src.shake();
+      case CommandResult.nothingToClear:
+      case CommandResult.locked:
+      case CommandResult.unknownIngredient:
+      case CommandResult.wrongCategory:
+      case CommandResult.noSuchCustomer:
+        break;
+    }
+  }
+
+  void _hint(String text, FxShake src) {
+    final c = src.absoluteCenter;
+    world.add(FloatingText(text, Offset(c.x, c.y - 20)));
+  }
+
+  void _handleEvents() {
+    for (final e in session.drainEvents()) {
+      switch (e) {
+        case CustomerArrived():
+          break;
+        case CustomerServed(:final slot):
+          _mark(MarkKind.check, Layout.ticketRect(slot).center);
+        case CustomerLost(:final slot):
+          _mark(MarkKind.cross, Layout.ticketRect(slot).center);
+        case IncorrectServe():
+          _mark(MarkKind.cross, Layout.board.center);
+          board.shake();
+        case SessionEnded(:final stats):
+          onSessionEnded?.call(stats);
+      }
+    }
+  }
+
+  void _mark(MarkKind kind, Offset at) => world.add(FeedbackMark(kind, at));
+}
