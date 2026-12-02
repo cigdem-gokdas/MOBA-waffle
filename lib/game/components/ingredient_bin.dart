@@ -52,10 +52,10 @@ class IngredientBin extends IngredientTarget {
     labelPlate(
       canvas,
       label,
-      Offset(r.center.dx, r.bottom - 20),
-      maxWidth: r.width - 12,
-      size: 17,
-      height: 26,
+      Offset(r.center.dx, r.bottom - 22),
+      maxWidth: r.width - 6,
+      size: 18,
+      height: 28,
     );
   }
 }

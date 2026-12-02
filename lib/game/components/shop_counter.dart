@@ -25,6 +25,9 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
   Sprite? _cupSmall;
   Sprite? _cupLarge;
   int _sauces = -1;
+  int _bins = -1;
+  Picture? _pic;
+  Rect? _picRect;
 
   @override
   Future<void> onLoad() async {
@@ -41,9 +44,33 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
     return _sauces;
   }
 
+  int get binCount {
+    if (_bins < 0) {
+      _bins = IngredientCatalog.unlocked(game.session.unlockedIds)
+          .where(
+            (i) =>
+                i.category == IngredientCategory.fruit ||
+                i.category == IngredientCategory.topping,
+          )
+          .length;
+    }
+    return _bins;
+  }
+
+  /// The counter is static: drawn once into a cached picture.
   @override
   void render(Canvas canvas) {
     final v = game.visibleRect.inflate(2);
+    if (_pic == null || _picRect != v) {
+      final rec = PictureRecorder();
+      _paintAll(Canvas(rec), v);
+      _pic = rec.endRecording();
+      _picRect = v;
+    }
+    canvas.drawPicture(_pic!);
+  }
+
+  void _paintAll(Canvas canvas, Rect v) {
     const back = Layout.counterY;
     const front = Layout.counterFrontY;
 
@@ -97,11 +124,7 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
         ..color = kInkLine.withValues(alpha: 0.35)
         ..strokeWidth = 2,
     );
-    // front bevel highlight + fascia
-    canvas.drawRect(
-      Rect.fromLTRB(v.left, front - 12, v.right, front),
-      Paint()..color = const Color(0xFFD9E8EE),
-    );
+    // wood-plank front panel
     final fas = Rect.fromLTRB(v.left, front, v.right, v.bottom + 8);
     canvas.drawRect(
       fas,
@@ -111,28 +134,60 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
           fasciaDark,
         ]),
     );
-    canvas.drawLine(
-      Offset(v.left, front),
-      Offset(v.right, front),
+    final grain = Paint()
+      ..color = kInkLine.withValues(alpha: 0.22)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var y = front + 16; y < v.bottom; y += 14) {
+      canvas.drawLine(Offset(v.left, y), Offset(v.right, y + 1.5), grain);
+    }
+    final plank = Paint()
+      ..color = kInkLine.withValues(alpha: 0.45)
+      ..strokeWidth = 3;
+    final p0 = (v.left / 200).floor() * 200.0;
+    for (var x = p0; x < v.right; x += 200) {
+      canvas.drawLine(Offset(x, front + 10), Offset(x, v.bottom + 8), plank);
+      canvas.drawCircle(
+        Offset(x + 100, front + 24),
+        3,
+        Paint()..color = kInkLine.withValues(alpha: 0.5),
+      );
+    }
+    // rounded steel front edge (lip) of the counter top
+    final lip = Rect.fromLTRB(v.left - 20, front - 16, v.right + 20, front + 8);
+    dropShadow(canvas, rr(lip, 11), dy: 6, blur: 6, alpha: 0.4);
+    canvas.drawRRect(
+      rr(lip, 11),
+      Paint()
+        ..shader = Gradient.linear(lip.topCenter, lip.bottomCenter, [
+          const Color(0xFFEAF3F7),
+          const Color(0xFFB4C7D1),
+        ]),
+    );
+    canvas.drawRRect(
+      rr(lip, 11),
       Paint()
         ..color = kInkLine
-        ..strokeWidth = 6,
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.5,
     );
     canvas.drawLine(
-      Offset(v.left, front - 12),
-      Offset(v.right, front - 12),
+      Offset(v.left, front - 9),
+      Offset(v.right, front - 9),
       Paint()
-        ..color = kInkLine.withValues(alpha: 0.45)
-        ..strokeWidth = 2,
+        ..color = const Color(0xAAFFFFFF)
+        ..strokeWidth = 3,
     );
-    // fascia planks
-    final plank = Paint()
-      ..color = kInkLine.withValues(alpha: 0.28)
-      ..strokeWidth = 3;
-    final p0 = (v.left / 180).floor() * 180.0;
-    for (var x = p0; x < v.right; x += 180) {
-      canvas.drawLine(Offset(x, front + 6), Offset(x, v.bottom + 8), plank);
-    }
+    // sheen across the steel top
+    canvas.drawPath(
+      Path()
+        ..moveTo(v.left + 200, back + 20)
+        ..lineTo(v.left + 360, back + 20)
+        ..lineTo(v.left + 120, front - 30)
+        ..lineTo(v.left - 40, front - 30)
+        ..close(),
+      Paint()..color = const Color(0x0DFFFFFF),
+    );
     // soft edge shadow of the counter top at the very sides (vignette)
     for (final left in [true, false]) {
       final r = left
@@ -149,26 +204,82 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
       );
     }
 
+    _emptyPans(canvas);
     _sauceRack(canvas);
     _cups(canvas);
   }
 
-  /// Metal rack bar the sauce bottles stand on.
+  /// Covered (closed) pans in the bin slots that are not unlocked yet, so
+  /// the counter is always one continuous built-in row of pans.
+  void _emptyPans(Canvas canvas) {
+    for (var i = binCount; i < Layout.binSlots; i++) {
+      final r = Layout.binRect(i);
+      final inner = panFrame(canvas, r);
+      canvas.drawRRect(rr(inner, 8), Paint()..color = const Color(0xFFA9B6BF));
+      canvas.drawRRect(
+        rr(inner.deflate(6), 6),
+        Paint()
+          ..color = kMetalLight
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      // lid handle + rivets
+      inkRRect(
+        canvas,
+        rr(Rect.fromCenter(center: inner.center, width: 46, height: 11), 5),
+        kMetalDark,
+        stroke: 2.5,
+      );
+      for (final c in [
+        inner.topLeft + const Offset(14, 14),
+        inner.topRight + const Offset(-14, 14),
+        inner.bottomLeft + const Offset(14, -14),
+        inner.bottomRight + const Offset(-14, -14),
+      ]) {
+        canvas.drawCircle(c, 3, Paint()..color = kMetalDark);
+      }
+    }
+  }
+
+  /// Metal rack the sauce bottles stand on (bar + end posts + back rail).
   void _sauceRack(Canvas canvas) {
-    final n = sauceCount.clamp(1, Layout.sauceSlots);
-    final w = n * (Layout.sauceW + Layout.sauceGap) + 8;
+    final w = Layout.sauceSlots * (Layout.sauceW + Layout.sauceGap) + 8;
     final bar = Rect.fromLTWH(
       Layout.sauceLeft - 6,
       Layout.sauceTop + Layout.sauceH - 8,
       w,
-      20,
+      22,
     );
+    // back rail
+    canvas.drawLine(
+      Offset(bar.left + 8, bar.top - 26),
+      Offset(bar.right - 8, bar.top - 26),
+      Paint()
+        ..color = kInkLine.withValues(alpha: 0.35)
+        ..strokeWidth = 3,
+    );
+    for (final x in [bar.left + 10, bar.right - 10]) {
+      inkRRect(
+        canvas,
+        rr(Rect.fromLTWH(x - 4, bar.top - 28, 8, 34), 3),
+        kMetalDark,
+        stroke: 2.5,
+      );
+    }
     dropShadow(canvas, rr(bar, 7), dy: 6, blur: 6, alpha: 0.3);
     inkRRect(canvas, rr(bar, 7), kMetal, stroke: 3.5);
     canvas.drawRect(
       Rect.fromLTWH(bar.left + 8, bar.top + 4, bar.width - 16, 3),
       Paint()..color = kMetalLight,
     );
+    // perforation dots
+    for (var x = bar.left + 20; x < bar.right - 12; x += 22) {
+      canvas.drawCircle(
+        Offset(x, bar.bottom - 6),
+        2,
+        Paint()..color = kMetalDark.withValues(alpha: 0.7),
+      );
+    }
   }
 
   void _cups(Canvas canvas) {

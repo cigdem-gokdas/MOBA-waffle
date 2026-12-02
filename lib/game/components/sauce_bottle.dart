@@ -30,11 +30,11 @@ class SauceBottle extends IngredientTarget {
     labelPlate(
       canvas,
       label,
-      Offset(r.center.dx, r.bottom - 38),
-      maxWidth: r.width - 10,
-      size: 14,
-      minSize: 10,
-      height: 22,
+      Offset(r.center.dx, r.bottom - 34),
+      maxWidth: r.width - 4,
+      size: 16,
+      minSize: 14,
+      height: 24,
     );
   }
 }

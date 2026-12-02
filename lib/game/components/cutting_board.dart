@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flame/components.dart';
@@ -7,6 +8,7 @@ import '../../l10n/strings_tr.dart';
 import '../layout.dart';
 import '../waffle_game.dart';
 import '../overlay_style.dart';
+import '../topping_painters.dart';
 import '../paint_utils.dart';
 import '../scene_art.dart';
 import 'feedback_fx.dart';
@@ -20,12 +22,12 @@ class CuttingBoard extends PositionComponent
         position: Vector2(Layout.board.left, Layout.board.top),
         size: Vector2(
           Layout.boardDrink.right - Layout.board.left,
-          Layout.board.height,
+          max(Layout.board.height, Layout.boardDrink.height),
         ),
         priority: 14,
       );
 
-  static const double boardW = 290;
+  static const double boardW = 278;
   Sprite? _waffle;
   final Map<String, Sprite?> _drinkSprites = {};
 
@@ -51,7 +53,7 @@ class CuttingBoard extends PositionComponent
 
   @override
   void paintBody(Canvas canvas, Rect r) {
-    final b = Rect.fromLTWH(0, 0, boardW, r.height);
+    final b = Rect.fromLTWH(0, 0, boardW, Layout.board.height);
     softShadow(
       canvas,
       Rect.fromLTWH(b.left + 6, b.bottom - 22, b.width - 12, 30),
@@ -95,26 +97,23 @@ class CuttingBoard extends PositionComponent
         color: const Color(0xAA3B2412),
       );
     } else {
-      final area = b.deflate(10);
-      final fit = Rect.fromCenter(center: area.center, width: 170, height: 108);
+      // generous waffle: slightly larger than the board's inner area
+      final area = Rect.fromCenter(
+        center: b.center.translate(0, -2),
+        width: 196,
+        height: 126,
+      );
       softShadow(
         canvas,
         Rect.fromCenter(
-          center: fit.center.translate(0, 44),
-          width: 160,
+          center: area.center.translate(0, 50),
+          width: 176,
           height: 16,
         ),
         alpha: 0.3,
         blur: 5,
       );
-      if (_waffle != null) {
-        drawSpriteFit(canvas, _waffle!, area);
-      } else {
-        canvas.drawOval(fit, Paint()..color = const Color(0xFFE0A33A));
-      }
-      for (final id in overlayIds) {
-        paintOverlay(canvas, id, fit);
-      }
+      paintWaffleStack(canvas, area, overlayIds, waffle: _waffle);
     }
     final drink = s.selectedDrink;
     if (drink != null) {

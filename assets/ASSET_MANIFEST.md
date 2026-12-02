@@ -40,6 +40,7 @@ Background removal is border flood fill only (light areas inside objects are nev
 | `assets/images/customers/customer_18.png` | customer_18 | customer_18.jpeg | Border flood-fill of gray bg (tolerance adapted to bg brightness, white sticker outline kept), 2px erode + 1px feather, crop, height 512, bottom-center on 360x512 | REAL/DERIVED |
 | `assets/images/machine/machine_open_empty.png` | machine_open_empty | machine_open_empty.jpeg | white bg removed; shared crop box with `machine_open_cooked`; 512x512 canvas, bottom-center | DERIVED |
 | `assets/images/machine/machine_open_cooked.png` | machine_open_cooked | machine_open_cooked.jpeg | same as above | DERIVED |
+| `assets/images/machine/machine_front_empty.png` | machine_front_empty | derived from `machine/machine_open_cooked.png` | golden waffle on the lower plate covered with the upper plate's grid (flipped, stretched, ellipse-masked) by `do_machine_front_empty()`; the ONLY empty/cooking machine art used in game (front view) | DERIVED |
 | `assets/images/machine/machine_closed_cooking.png` | machine_closed_cooking | machine_closed.jpeg | white bg removed, crop, fit 512x512 bottom-center | DERIVED |
 | `assets/images/waffle/waffle_cooked.png` | waffle_cooked | machine_open_cooked.jpeg | golden pixels (hue/saturation) of the lower plate -> bbox -> elliptical alpha mask, 400 px wide | DERIVED |
 | `assets/images/ui/cup_small.png` | cup_small | cups.jpeg | bg removed, split by connected component, scaled with cup_large (max side 384) | DERIVED |
@@ -77,6 +78,11 @@ Background removal is border flood fill only (light areas inside objects are nev
 
 Customers canvas 360x512 (anchor bottom-center); machines 512x512; bins 512x288; sauces 160x384; drinks 320x384 (anchor bottom-center).
 Note: PLACEHOLDER ids are final; replace the PNG in place (same size) when real art arrives.
+
+## Notes (visual polish pass)
+
+- In game the machine is always the front view: `machine_front_empty.png` (empty + cooking, with a code-drawn batter waffle that browns) and `machine_open_cooked.png`. `machine_open_empty.png` and `machine_closed_cooking.png` are **UNUSED** (kept on disk).
+- Toppings/sauces on the waffle and in the order bubbles' mini preview are code-drawn (`lib/game/topping_painters.dart`), no PNGs. If the owner supplies piece sprites later (e.g. `assets/images/overlays/<id>.png`), the per-id painter in that file is the place to wire them in (not implemented yet).
 
 ## Source mapping (original in `/Users/cigdemgokdas/Desktop/images` -> `art_source/`)
 

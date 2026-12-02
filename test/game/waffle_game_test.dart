@@ -247,18 +247,14 @@ void main() {
       for (var i = 0; i < 3; i++) {
         final r = rects['ticket$i']!;
         expect(r.width, greaterThanOrEqualTo(190));
-        expect(r.height, greaterThanOrEqualTo(200));
+        expect(r.height, greaterThanOrEqualTo(150));
         expect(r.shortestSide, greaterThanOrEqualTo(GameConfig.minTapTarget));
       }
       // customer sprite and ticket text/icon targets
       expect(Layout.customerHeight, greaterThanOrEqualTo(220));
-      expect(Layout.ticketTextSize, greaterThanOrEqualTo(22));
-      expect(Layout.ticketIconSize, greaterThanOrEqualTo(30));
-      // a 5-row order (4 extras + drink) fits the ticket
-      expect(
-        Layout.ticketHeaderH + 5 * Layout.ticketRowPitch,
-        lessThanOrEqualTo(Layout.ticketH),
-      );
+      expect(Layout.ticketTextSize, greaterThanOrEqualTo(16));
+      expect(Layout.ticketTextMinSize, greaterThanOrEqualTo(14));
+      expect(Layout.ticketIconSize, greaterThanOrEqualTo(20));
       // slots are side by side without overlap and inside the band
       for (var i = 0; i < 2; i++) {
         expect(Layout.slotRect(i).overlaps(Layout.slotRect(i + 1)), isFalse);

@@ -283,6 +283,49 @@ def do_machines():
     return cooked
 
 
+def do_machine_front_empty():
+    """Front-view EMPTY machine, derived from ``machine_open_cooked.png``.
+
+    The golden waffle on the lower plate is covered with the upper plate's
+    grid texture (flipped vertically, stretched to the lower ellipse) so the
+    game uses a single, consistent front perspective for every machine state.
+    """
+    path = os.path.join(OUT, "machine", "machine_open_cooked.png")
+    im = Image.open(path).convert("RGBA")
+    a = np.asarray(im).astype(np.float64) / 255.0
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx, mn = a[..., :3].max(axis=2), a[..., :3].min(axis=2)
+    sat = (mx - mn) / np.maximum(mx, 1e-6)
+    gold = (r > 0.55) & (sat > 0.35) & (r > b * 1.4) & (g > b * 1.15) & (a[..., 3] > 0.9)
+    gold[:200] = False  # lower plate only
+    ys, xs = np.where(gold)
+    x0, x1 = int(np.percentile(xs, 0.2)), int(np.percentile(xs, 99.8))
+    y0, y1 = int(np.percentile(ys, 0.2)), int(np.percentile(ys, 99.8))
+    # upper plate grid area (inner ellipse), flipped to become the lower grid
+    tex = im.crop((124, 114, 358, 210)).transpose(Image.FLIP_TOP_BOTTOM)
+    pad = 7
+    box = (x0 - pad, y0 - pad, x1 + pad + 1, y1 + pad + 1)
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    tex = tex.resize((bw, bh), Image.LANCZOS)
+    # darken a touch so the lower plate reads as the same dark steel
+    tex_arr = np.asarray(tex).astype(np.float64)
+    tex_arr[..., :3] *= 0.92
+    tex = Image.fromarray(tex_arr.clip(0, 255).astype(np.uint8), "RGBA")
+    ss = 4
+    m = Image.new("L", (bw * ss, bh * ss), 0)
+    ImageDraw.Draw(m).ellipse((1 * ss, 1 * ss, (bw - 1) * ss, (bh - 1) * ss), fill=255)
+    m = m.resize((bw, bh), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+    tex.putalpha(m)
+    out = im.copy()
+    out.alpha_composite(tex, (box[0], box[1]))
+    # soft inner rim shadow so the grid sits inside the plate
+    rim = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(rim).ellipse((box[0], box[1], box[2], box[3]), outline=(30, 30, 34, 150), width=3)
+    rim = rim.filter(ImageFilter.GaussianBlur(1.5))
+    out.alpha_composite(rim)
+    save(out, "machine/machine_front_empty.png")
+
+
 def do_waffle():
     img = load("machine_open_cooked")
     arr = np.asarray(img).astype(np.float64) / 255.0
@@ -589,6 +632,7 @@ def do_placeholders():
 def main():
     do_customers()
     do_machines()
+    do_machine_front_empty()
     do_waffle()
     do_cups()
     do_bins()

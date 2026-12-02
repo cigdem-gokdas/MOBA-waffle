@@ -1,8 +1,4 @@
-import 'dart:math';
 import 'dart:ui';
-
-import '../data/ingredient_catalog.dart';
-import '../domain/models/ingredient.dart';
 
 /// One distinct placeholder color per non-drink ingredient id.
 const Map<String, Color> kOverlayColors = {
@@ -36,49 +32,3 @@ const Map<String, Color> kOverlayColors = {
 };
 
 Color overlayColor(String id) => kOverlayColors[id] ?? const Color(0xFFBDBDBD);
-
-/// Code-drawn placeholder layer for [id] on the waffle [area].
-/// Positions are deterministic per id so layers do not jump around.
-void paintOverlay(Canvas canvas, String id, Rect area) {
-  final item = IngredientCatalog.byId(id);
-  if (item == null) return;
-  final rng = Random(id.hashCode);
-  final paint = Paint()..color = overlayColor(id);
-  final edge = Paint()
-    ..color = const Color(0x55000000)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.5;
-  Offset pt() => Offset(
-    area.center.dx + (rng.nextDouble() - 0.5) * area.width * 0.7,
-    area.center.dy + (rng.nextDouble() - 0.5) * area.height * 0.6,
-  );
-  switch (item.category) {
-    case IngredientCategory.fruit:
-      for (var i = 0; i < 4; i++) {
-        final p = pt();
-        canvas.drawCircle(p, 15, paint);
-        canvas.drawCircle(p, 15, edge);
-      }
-    case IngredientCategory.topping:
-      for (var i = 0; i < 16; i++) {
-        canvas.drawCircle(pt(), 4.5, paint);
-      }
-    case IngredientCategory.sauce:
-      final stroke = Paint()
-        ..color = overlayColor(id)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      final y0 = area.center.dy + (rng.nextDouble() - 0.5) * area.height * 0.3;
-      final path = Path()..moveTo(area.left + area.width * 0.12, y0);
-      const n = 8;
-      for (var i = 1; i <= n; i++) {
-        final x = area.left + area.width * (0.12 + 0.76 * i / n);
-        path.lineTo(x, y0 + (i.isOdd ? -18 : 18));
-      }
-      canvas.drawPath(path, stroke);
-    case IngredientCategory.drink:
-      break;
-  }
-}

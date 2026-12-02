@@ -20,7 +20,7 @@ abstract final class Layout {
   static const double counterY = 404;
 
   /// Front edge of the counter top (dark fascia below).
-  static const double counterFrontY = 838;
+  static const double counterFrontY = 856;
 
   // ---- HUD (top strip) ----
   /// Pause button tap rect, top-left (visual is a ~80 px round button).
@@ -37,53 +37,68 @@ abstract final class Layout {
   static const Rect prepBanner = Rect.fromLTWH(560, 100, 480, 200);
 
   // ---- Back wall: stations on the left shelf ----
-  static const Rect cayStation = Rect.fromLTWH(16, 132, 132, 204);
-  static const Rect kahveStation = Rect.fromLTWH(156, 132, 132, 204);
+  static const Rect cayStation = Rect.fromLTWH(38, 132, 126, 204);
+  static const Rect kahveStation = Rect.fromLTWH(168, 132, 126, 204);
 
   /// Wall shelf the stations stand on (decor).
-  static const Rect stationShelf = Rect.fromLTWH(0, 336, 296, 18);
+  static const Rect stationShelf = Rect.fromLTWH(0, 336, 304, 18);
 
   // ---- Customers: 3 slots behind the counter ----
   static const int slotCount = 3;
 
-  /// Slot pitch.
-  static const double slotWidth = 290;
-  static const double slotsLeft = 292;
+  /// Slot pitch. The three slots span the band between the tea/coffee shelf
+  /// and the drinks fridge; every bubble stays inside its own slot column.
+  static const double slotWidth = 302;
+  static const double slotsLeft = 298;
 
-  /// Order bubble: right of the customer's head, tail pointing at him/her.
-  static const double ticketOffsetX = 146;
-  static const double ticketW = 196;
-  static const double ticketH = 212;
-  static const double ticketTop = 96;
-  static const double ticketBottom = ticketTop + ticketH; // 308
+  /// Order bubble: directly ABOVE its own customer's head (inside the slot
+  /// column), tail pointing down at him/her.
+  static const double ticketMargin = 8;
+  static const double ticketW = slotWidth - 2 * ticketMargin; // 286
+  static const double ticketH = 166;
+  static const double ticketTop = 106;
+  static const double ticketBottom = ticketTop + ticketH; // 272
 
   /// Closed ("!") bubble visual height (tap rect stays [ticketH]).
-  static const double ticketMinVisualH = 130;
+  static const double ticketMinVisualH = 124;
 
-  /// Height of the patience / open-window bar under the bubble.
-  static const double ticketBarH = 16;
+  /// Height of the patience / open-window bar inside the bubble's bottom.
+  static const double ticketBarH = 14;
 
   /// Order-bubble content metrics (logical px).
-  static const double ticketRowPitch = 32;
-  static const double ticketIconSize = 30;
-  static const double ticketTextSize = 22;
-  static const double ticketTextMinSize = 15;
-  static const double ticketHeaderH = 12;
+  static const double ticketIconSize = 24;
+  static const double ticketTextSize = 16;
+  static const double ticketTextMinSize = 14;
+  static const double ticketPad = 10;
 
-  /// Customer sprite: bottom is hidden behind the counter.
-  static const double customerBottom = 470;
-  static const double customerHeight = 330;
+  /// Mini waffle preview (left column of the bubble).
+  static const double ticketPreviewW = 104;
+  static const double ticketPreviewH = 67;
+
+  /// Customer sprite: bottom is hidden behind the counter. Small enough that
+  /// the bubble above the head fits in the wall band.
+  static const double customerBottom = 494;
+  static const double customerHeight = 228;
+  static const double customerWidth = customerHeight * 360 / 512;
 
   /// X of the customer's center inside its slot.
-  static const double customerCenterX = 95;
+  static const double customerCenterX = slotWidth / 2;
 
   static Rect slotRect(int i) =>
       Rect.fromLTWH(slotsLeft + i * slotWidth, 0, slotWidth, counterY);
   static Rect ticketRect(int i) => Rect.fromLTWH(
-    slotsLeft + i * slotWidth + ticketOffsetX,
+    slotsLeft + i * slotWidth + ticketMargin,
     ticketTop,
     ticketW,
     ticketH,
+  );
+
+  /// Visual rect of the customer sprite in slot [i] (world coordinates).
+  static Rect customerRect(int i) => Rect.fromLTWH(
+    slotsLeft + i * slotWidth + customerCenterX - customerWidth / 2,
+    customerBottom - customerHeight,
+    customerWidth,
+    customerHeight,
   );
 
   // ---- Fridge drinks (right, glass shelves: 3 columns x 2 rows) ----
@@ -125,7 +140,7 @@ abstract final class Layout {
   }
 
   // Fruit/topping bins sunk into the counter: 6 columns x 2 rows = 12 slots,
-  // row-major, under the sauce rack.
+  // filled column by column (like the reference), under the sauce rack.
   static const double binW = 138;
   static const double binH = 122;
   static const double binGap = 2;
@@ -136,28 +151,67 @@ abstract final class Layout {
   static Rect binRect(int i) {
     assert(i >= 0 && i < binSlots);
     return Rect.fromLTWH(
-      binLeft + (i % binCols) * (binW + binGap),
-      binTop + (i ~/ binCols) * (binH + binGap),
+      binLeft + (i ~/ 2) * (binW + binGap),
+      binTop + (i % 2) * (binH + binGap),
       binW,
       binH,
     );
   }
 
   // ---- Counter: center-right (the star of the scene) ----
-  /// Full art box of the waffle machine (~390 px, largest object).
-  static const Rect machineArt = Rect.fromLTWH(1086, 404, 388, 388);
+  /// Sprite box of the waffle machine (front view, 512x512 art). The visible
+  /// content only fills [machineArtContent] of it.
+  static const double machineArtSize = 376;
+  static const Rect machineArt = Rect.fromLTWH(1090, 374, 376, 376);
 
-  /// Machine tap rect (its lower part is covered by the cutting board).
-  static const Rect machine = Rect.fromLTWH(1116, 410, 344, 268);
+  /// Fraction of the machine art box that holds visible pixels
+  /// (x 88..391, y 49..448 of 512).
+  static const Rect machineArtContent = Rect.fromLTRB(
+    88 / 512,
+    49 / 512,
+    391 / 512,
+    448 / 512,
+  );
 
-  static const Rect board = Rect.fromLTWH(1096, 714, 290, 120);
-  static const Rect boardDrink = Rect.fromLTWH(1392, 708, 84, 124);
+  /// Visible machine = its tap rect (nothing else may overlap it).
+  static final Rect machine = Rect.fromLTRB(
+    machineArt.left + machineArt.width * machineArtContent.left,
+    machineArt.top + machineArt.height * machineArtContent.top,
+    machineArt.left + machineArt.width * machineArtContent.right,
+    machineArt.top + machineArt.height * machineArtContent.bottom,
+  );
+
+  /// Cook-timer ring / "Hazır!" tag right of the machine (decor, not tappable).
+  static final Rect machineBadge = Rect.fromCenter(
+    center: Offset(machine.right + 46, machine.center.dy),
+    width: 88,
+    height: 72,
+  );
+
+  /// Cutting board sits in front of the machine with a clear gap.
+  static const Rect board = Rect.fromLTWH(1098, 730, 278, 120);
+  static const Rect boardDrink = Rect.fromLTWH(1382, 730, 88, 120);
 
   static const Rect serveButton = Rect.fromLTWH(1474, 416, 120, 120);
   static const Rect trashButton = Rect.fromLTWH(1474, 548, 120, 120);
 
   /// Decor: paper cups below the trash / serve column.
-  static const Rect cupsDecor = Rect.fromLTWH(1482, 690, 112, 136);
+  static const Rect cupsDecor = Rect.fromLTWH(1482, 690, 112, 150);
+
+  /// Visual rects of everything on the counter (never overlap each other).
+  /// Sauce/bin rects reflect the maximum (all unlocked) layout.
+  static Map<String, Rect> visualRects() => {
+    'machine': machine,
+    'machineBadge': machineBadge,
+    'board': board,
+    'boardDrink': boardDrink,
+    'dough': dough,
+    'serve': serveButton,
+    'trash': trashButton,
+    'cups': cupsDecor,
+    for (var i = 0; i < sauceSlots; i++) 'sauce$i': sauceRect(i),
+    for (var i = 0; i < binSlots; i++) 'bin$i': binRect(i),
+  };
 
   /// Ticket-rect (selection tap) for slot [i].
   static Rect tapRectForSlot(int i) => ticketRect(i);

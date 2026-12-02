@@ -43,7 +43,7 @@ class DrinkButton extends TapTarget {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
       );
     }
-    final plateH = isStation ? 26.0 : 22.0;
+    final plateH = isStation ? 34.0 : 38.0;
     softShadow(
       canvas,
       Rect.fromCenter(
@@ -74,9 +74,9 @@ class DrinkButton extends TapTarget {
       Tr.ingredientNames[item.id] ?? item.id,
       Offset(r.center.dx, r.bottom - plateH / 2 - 2),
       maxWidth: r.width - 6,
-      size: isStation ? 18 : 14,
-      minSize: 10,
-      height: plateH,
+      size: isStation ? 20 : 16,
+      minSize: 14,
+      height: isStation ? 30 : 28,
     );
     if (sel) {
       canvas.drawRRect(

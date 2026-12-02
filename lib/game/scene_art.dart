@@ -121,20 +121,25 @@ void drawOutlinedText(
   double? maxWidth,
   FontWeight weight = FontWeight.w900,
 }) {
+  var fs = size;
   TextPainter build(Paint? stroke) => TextPainter(
     text: TextSpan(
       text: s,
-      style: TextStyle(
-        fontSize: size,
-        fontWeight: weight,
-        color: stroke == null ? color : null,
+      style: gameTextStyle(
+        size: fs,
+        weight: weight,
+        color: color,
         foreground: stroke,
       ),
     ),
     textDirection: TextDirection.ltr,
     maxLines: 1,
-    ellipsis: '…',
-  )..layout(maxWidth: maxWidth ?? double.infinity);
+  )..layout();
+  if (maxWidth != null) {
+    while (build(null).width > maxWidth && fs > 8) {
+      fs -= 1;
+    }
+  }
   final o = build(
     Paint()
       ..style = PaintingStyle.stroke
@@ -149,32 +154,36 @@ void drawOutlinedText(
 }
 
 /// Cream label plate ("Hamur", "Çilek", ...) with ink outline, centered.
-/// Returns the plate rect. The text shrinks to fit [maxWidth].
+/// The text wraps to at most [maxLines] lines and then shrinks (never "...").
+/// [height] is the minimum plate height; two-line labels grow the plate.
+/// Returns the plate rect.
 Rect labelPlate(
   Canvas canvas,
   String text,
   Offset center, {
   double maxWidth = 120,
   double size = 18,
-  double minSize = 11,
+  double minSize = 14,
   double height = 28,
+  int maxLines = 2,
   Color fill = kPlate,
 }) {
-  var fs = size;
-  while (fs > minSize && measureText(text, fs).width > maxWidth - 14) {
-    fs -= 1;
-  }
-  final w = min(maxWidth, measureText(text, fs).width + 20);
-  final r = Rect.fromCenter(center: center, width: w, height: height);
+  final f = fitLabel(
+    text,
+    size: size,
+    minSize: minSize,
+    maxWidth: maxWidth - 12,
+    maxLines: maxLines,
+    weight: FontWeight.w800,
+  );
+  final w = min(maxWidth, f.size.width + 16);
+  final h = max(height, f.size.height + 8);
+  final r = Rect.fromCenter(center: center, width: w, height: h);
   dropShadow(canvas, rr(r, 8), dy: 3, blur: 3, alpha: 0.25);
   inkRRect(canvas, rr(r, 8), fill, stroke: 3);
-  drawText(
+  f.painter.paint(
     canvas,
-    text,
-    r.center,
-    size: fs,
-    maxWidth: w - 8,
-    weight: FontWeight.w800,
+    r.center - Offset(f.size.width / 2, f.size.height / 2),
   );
   return r;
 }
@@ -231,14 +240,27 @@ void insetShadow(Canvas canvas, Rect r, {double depth = 26, double a = 0.55}) {
 /// content area (returned for the caller to paint into).
 Rect panFrame(Canvas canvas, Rect r, {double frame = 6}) {
   final outer = rr(r.deflate(1), 12);
-  // recess shadow on the counter around the pan
-  canvas.drawRRect(outer.inflate(2), Paint()..color = const Color(0x55000000));
+  // recess: dark cut-out in the counter around the pan + soft contact shadow
+  canvas.drawRRect(
+    outer.inflate(3),
+    Paint()
+      ..color = const Color(0x66000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+  );
+  canvas.drawRRect(outer.inflate(2), Paint()..color = const Color(0x77000000));
   inkRRect(canvas, outer, kMetal, stroke: 3.5);
-  // metal rim highlight
+  // metal rim highlight (double line)
   canvas.drawRRect(
     rr(r.deflate(1 + frame * 0.45), 10),
     Paint()
-      ..color = kMetalLight.withValues(alpha: 0.9)
+      ..color = kMetalLight.withValues(alpha: 0.95)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5,
+  );
+  canvas.drawRRect(
+    rr(r.deflate(frame - 0.5), 9),
+    Paint()
+      ..color = kMetalDark.withValues(alpha: 0.9)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5,
   );
