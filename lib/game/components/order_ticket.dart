@@ -42,9 +42,9 @@ class TicketLayout {
   /// Visual height of the bubble body (the tap rect is [Layout.ticketH]).
   final double bodyH;
 
-  static const double _gap = 4;
-  static const double drinkIcon = 32;
-  static const double previewGap = 10;
+  static const double _gap = 3;
+  static const double drinkIcon = 24;
+  static const double previewGap = 8;
 
   /// X offset (inside the bubble) of the item-list column.
   static double get listLeft =>
@@ -332,7 +332,7 @@ class OrderTicket extends TapTarget {
       dt.painter.paint(
         canvas,
         Offset(
-          pre.left + TicketLayout.drinkIcon + 4,
+          pre.left + TicketLayout.drinkIcon + 3,
           dy + (rowH - dt.size.height) / 2,
         ),
       );

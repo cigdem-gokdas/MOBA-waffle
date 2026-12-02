@@ -48,6 +48,12 @@ class _Bot {
     return d;
   }
 
+  /// Tapping the next item of an order already being assembled is a quick
+  /// motor action; the full reaction delay applies to decisions (picking a
+  /// customer, starting the machine, restarting).
+  static const double _tapFactor = 0.6;
+  double _tapDelay() => _delay() * _tapFactor;
+
   void step() {
     final s = session;
     if (s.elapsed < _nextAt) return;
@@ -101,7 +107,8 @@ class _Bot {
       // Earliest deadline among customers that can still be served in time;
       // if nobody is feasible, take the one with the most patience left.
       final meanDelay = (_p.minDelay + _p.maxDelay) / 2;
-      double need(Customer c) => (c.order.itemCount + 2) * meanDelay;
+      double need(Customer c) =>
+          meanDelay + (c.order.itemCount + 1) * meanDelay * _tapFactor;
       final feasible = [
         for (final c in waiting)
           if (c.remainingPatience(s.elapsed) > need(c)) c,
@@ -135,6 +142,7 @@ class _Bot {
         return;
       }
     }
+    var quick = false;
     if (s.selectedCustomerId != target.id) {
       s.selectCustomer(target.id);
     } else if (s.board.extras.any((e) => !_planExtras.contains(e))) {
@@ -144,14 +152,17 @@ class _Bot {
       final missing = _planExtras.where((e) => !s.board.extras.contains(e));
       if (missing.isNotEmpty) {
         s.tapIngredient(missing.first);
+        quick = true;
       } else if (_planDrink != null && s.selectedDrink != _planDrink) {
         s.tapDrink(_planDrink!);
+        quick = true;
       } else {
         s.serve();
+        quick = true;
         _targetId = null;
       }
     }
-    _nextAt = s.elapsed + _delay();
+    _nextAt = s.elapsed + (quick ? _tapDelay() : _delay());
   }
 }
 

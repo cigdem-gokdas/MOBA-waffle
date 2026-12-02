@@ -168,18 +168,21 @@ void main() {
         'bitter_sos',
         'hindistan_cevizi',
         'damla_cikolata',
+        'yaban_mersini',
       ], 'cilekli_limonata');
       _cust(s, 1, 4, [
         'bitter_sos',
         'antep_sos',
         'yaban_mersini',
         'antep_parca',
+        'muz',
       ], 'limonata');
       _cust(s, 2, 8, [
         'beyaz_cikolata_sos',
         'karamel_sos',
         'cakil_tasi',
         'pasta_susu',
+        'kivi',
       ], 'cilekli_limonata');
       for (final c in [...s.customers]) {
         s.openOrder(c.id);

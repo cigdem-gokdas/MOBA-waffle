@@ -52,6 +52,31 @@ void _check(Set<String> unlocked) {
       );
     }
   }
+  // every fruit slot inside the fruit tray, every topping inside its tray,
+  // trays apart and clear of everything else
+  for (final i in IngredientCatalog.unlocked(unlocked)) {
+    final r = rects[i.id]!;
+    if (i.category == IngredientCategory.fruit) {
+      expect(Layout.fruitGroup.contains(r.topLeft), isTrue, reason: i.id);
+      expect(Layout.fruitGroup.contains(r.bottomRight), isTrue, reason: i.id);
+      expect(Layout.toppingGroup.overlaps(r), isFalse, reason: i.id);
+    } else if (i.category == IngredientCategory.topping) {
+      expect(Layout.toppingGroup.contains(r.topLeft), isTrue, reason: i.id);
+      expect(Layout.toppingGroup.contains(r.bottomRight), isTrue, reason: i.id);
+      expect(Layout.fruitGroup.overlaps(r), isFalse, reason: i.id);
+    }
+  }
+  expect(Layout.fruitGroup.overlaps(Layout.toppingGroup), isFalse);
+  for (final g in [Layout.fruitGroup, Layout.toppingGroup]) {
+    for (final e in rects.entries) {
+      final isBin = IngredientCatalog.byId(e.key)?.category;
+      if (isBin == IngredientCategory.fruit ||
+          isBin == IngredientCategory.topping) {
+        continue;
+      }
+      expect(g.overlaps(e.value), isFalse, reason: '${e.key} vs tray');
+    }
+  }
   // fixed pieces never collide with the board / its drink slot
   expect(Layout.board.overlaps(Layout.boardDrink), isFalse);
   expect(Layout.timerHud.overlaps(Layout.coinHud), isFalse);
@@ -92,6 +117,12 @@ void main() {
     // kivi is appended after the existing fruits -> bins after it may shift
     // by catalog order, but default items before it keep their slot.
     expect(after['muz'], before['muz']);
+    // fixed slot per catalog position inside the group
+    expect(after['kivi'], Layout.fruitRect(2));
+    expect(
+      Layout.tapRects(IngredientCatalog.defaultUnlockedIds)['damla_cikolata'],
+      Layout.toppingRect(0),
+    );
     expect(after['cilek'], before['cilek']);
     expect(after['cikolata_sos'], before['cikolata_sos']);
     expect(after['limonata'], before['limonata']);

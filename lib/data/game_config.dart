@@ -60,26 +60,32 @@ abstract final class GameConfig {
   // Event score for a correct order:
   //   0.5 + 0.5 * remainingPatience / patienceDuration
 
-  // ---- Order complexity (number of extras: fruit/topping/sauce) ----
-  /// perf < 0.4 -> 1..2 extras.
+  // ---- Order complexity (number of extras: fruit + topping + sauce) ----
+  // Every order has at least 1 fruit, 1 sauce and 1 topping (when unlocked),
+  // so the minimum is 3 extras; the rest may come from any of the 3 groups
+  // (within the per-category caps below). The maximum is 2+2+2 = 6.
+  /// perf < 0.4 -> 3..3 extras (exactly the mandatory fruit/sauce/topping).
   static const double complexityBand1Max = 0.4;
-  static const int complexityBand1Min = 1;
-  static const int complexityBand1MaxExtras = 2;
+  static const int complexityBand1Min = 3;
+  static const int complexityBand1MaxExtras = 3;
 
-  /// perf < 0.75 -> 1..3 extras.
+  /// perf < 0.75 -> 3..4 extras.
   static const double complexityBand2Max = 0.75;
-  static const int complexityBand2Min = 1;
-  static const int complexityBand2MaxExtras = 3;
+  static const int complexityBand2Min = 3;
+  static const int complexityBand2MaxExtras = 4;
 
-  /// otherwise -> 2..4 extras.
-  static const int complexityBand3Min = 2;
-  static const int complexityBand3MaxExtras = 4;
+  /// otherwise -> 4..5 extras.
+  static const int complexityBand3Min = 4;
+  static const int complexityBand3MaxExtras = 5;
 
-  /// Maximum sauces in a single order.
+  /// Maximum fruits / toppings / sauces in a single order.
+  static const int maxFruitsPerOrder = 2;
+  static const int maxToppingsPerOrder = 2;
   static const int maxSaucesPerOrder = 2;
 
-  /// Probability that an order includes a drink.
-  static const double drinkChance = 0.5;
+  /// Probability that an order includes (exactly one) drink. About 1-2 of
+  /// every 10 customers order no drink.
+  static const double drinkChance = 0.85;
 
   // ---- Rewards ----
   static const int rewardBase = 10;

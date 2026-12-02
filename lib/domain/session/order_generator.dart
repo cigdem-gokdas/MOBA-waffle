@@ -10,8 +10,17 @@ class OrderGenerator {
   final Random _rng;
 
   /// Builds an order from unlocked, orderable items only.
-  /// Extras count is drawn from [minExtras]..[maxExtras], clamped to what is
-  /// available (sauces capped at [GameConfig.maxSaucesPerOrder]), at least 1.
+  ///
+  /// Rules:
+  /// - at least 1 fruit, 1 sauce and 1 topping (a category with no unlocked
+  ///   item is skipped instead of failing);
+  /// - the extras count is drawn from [minExtras]..[maxExtras] (never below
+  ///   the mandatory picks); extra items beyond the mandatory ones come from
+  ///   any of the three categories;
+  /// - no duplicates, at most [GameConfig.maxFruitsPerOrder] fruits,
+  ///   [GameConfig.maxToppingsPerOrder] toppings and
+  ///   [GameConfig.maxSaucesPerOrder] sauces;
+  /// - exactly one drink with probability [GameConfig.drinkChance].
   Order generate({
     required int id,
     required Set<String> unlockedIds,
@@ -21,37 +30,43 @@ class OrderGenerator {
     final items = IngredientCatalog.unlocked(unlockedIds)
         .where((i) => i.orderable)
         .toList();
-    final sauces = items
-        .where((i) => i.category == IngredientCategory.sauce)
-        .toList();
-    final plain = items
-        .where(
-          (i) =>
-              i.category == IngredientCategory.fruit ||
-              i.category == IngredientCategory.topping,
-        )
-        .toList();
+    List<Ingredient> of(IngredientCategory c) =>
+        items.where((i) => i.category == c).toList()..shuffle(_rng);
+    final groups = <(List<Ingredient>, int)>[
+      (of(IngredientCategory.fruit), GameConfig.maxFruitsPerOrder),
+      (of(IngredientCategory.topping), GameConfig.maxToppingsPerOrder),
+      (of(IngredientCategory.sauce), GameConfig.maxSaucesPerOrder),
+    ];
     final drinks = items.where((i) => i.isDrink).toList();
 
-    final available =
-        plain.length + min(sauces.length, GameConfig.maxSaucesPerOrder);
-    if (available == 0) {
+    final mandatory = groups.where((g) => g.$1.isNotEmpty).length;
+    final capacity = groups.fold<int>(0, (n, g) => n + min(g.$1.length, g.$2));
+    if (capacity == 0) {
       throw StateError('No unlocked orderable extras to build an order from.');
     }
     final lo = max(1, minExtras);
     final hi = max(lo, maxExtras);
-    final want = min(lo + _rng.nextInt(hi - lo + 1), available);
+    final want = max(mandatory, min(lo + _rng.nextInt(hi - lo + 1), capacity));
 
-    final pool = [...plain, ...sauces]..shuffle(_rng);
+    // one of each category first, then fill from what is left (caps apply)
     final picked = <String>{};
-    var sauceCount = 0;
-    for (final i in pool) {
-      if (picked.length >= want) break;
-      if (i.category == IngredientCategory.sauce) {
-        if (sauceCount >= GameConfig.maxSaucesPerOrder) continue;
-        sauceCount++;
+    final rest = <(Ingredient, int)>[]; // (item, group index)
+    final taken = List<int>.filled(groups.length, 0);
+    for (var g = 0; g < groups.length; g++) {
+      final list = groups[g].$1;
+      if (list.isEmpty) continue;
+      picked.add(list.first.id);
+      taken[g] = 1;
+      for (final i in list.skip(1)) {
+        rest.add((i, g));
       }
-      picked.add(i.id);
+    }
+    rest.shuffle(_rng);
+    for (final (item, g) in rest) {
+      if (picked.length >= want) break;
+      if (taken[g] >= groups[g].$2) continue;
+      taken[g]++;
+      picked.add(item.id);
     }
 
     String? drink;

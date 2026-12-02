@@ -29,6 +29,8 @@ abstract final class Tr {
   static const String selected = 'Seçili';
   static const String fillBin = 'Doldur';
   static const String drinksSign = 'İÇECEKLER';
+  static const String fruitsSign = 'MEYVELER';
+  static const String toppingsSign = 'SÜSLEMELER';
   static const String cuttingBoard = 'Kesme Tahtası';
 
   // Temporary end-of-run text (real results screen is M5)

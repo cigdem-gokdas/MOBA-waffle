@@ -66,14 +66,14 @@ abstract final class Layout {
   static const double ticketBarH = 14;
 
   /// Order-bubble content metrics (logical px).
-  static const double ticketIconSize = 24;
+  static const double ticketIconSize = 22;
   static const double ticketTextSize = 16;
   static const double ticketTextMinSize = 14;
   static const double ticketPad = 10;
 
   /// Mini waffle preview (left column of the bubble).
-  static const double ticketPreviewW = 104;
-  static const double ticketPreviewH = 67;
+  static const double ticketPreviewW = 92;
+  static const double ticketPreviewH = 59;
 
   /// Customer sprite: bottom is hidden behind the counter. Small enough that
   /// the bubble above the head fits in the wall band.
@@ -124,7 +124,7 @@ abstract final class Layout {
 
   // Sauces: one row of up to 7 bottles in a rack on the back of the counter.
   static const double sauceW = 120;
-  static const double sauceH = 142;
+  static const double sauceH = 132;
   static const double sauceGap = 2;
   static const int sauceSlots = 7;
   static const double sauceLeft = 220;
@@ -139,24 +139,77 @@ abstract final class Layout {
     );
   }
 
-  // Fruit/topping bins sunk into the counter: 6 columns x 2 rows = 12 slots,
-  // filled column by column (like the reference), under the sauce rack.
-  static const double binW = 138;
-  static const double binH = 122;
+  // Fruit / topping pans sunk into the counter, under the sauce rack, in two
+  // clearly separate trays: MEYVELER (2 cols x 2 rows, next to the dough
+  // bowl) and SÜSLEMELER (4 cols x 2 rows). Pans fill column by column and
+  // sit at a fixed slot per catalog position inside their own group, so
+  // unlocking never moves anything.
+  static const double binW = 130;
+  static const double binH = 120;
   static const double binGap = 2;
-  static const int binCols = 6;
-  static const int binSlots = 12;
-  static const double binLeft = 220;
-  static const double binTop = 574;
-  static Rect binRect(int i) {
-    assert(i >= 0 && i < binSlots);
-    return Rect.fromLTWH(
-      binLeft + (i ~/ 2) * (binW + binGap),
-      binTop + (i % 2) * (binH + binGap),
-      binW,
-      binH,
-    );
+
+  static const int fruitCols = 2;
+  static const int fruitSlots = 4;
+  static const int toppingCols = 4;
+  static const int toppingSlots = 8;
+  static const int binSlots = fruitSlots + toppingSlots;
+
+  /// Tray frame: padding around the pans and the header plaque band on top.
+  static const double groupPad = 8;
+  static const double groupHeaderH = 32;
+  static const double groupTop = 560;
+  static const double groupGap = 20;
+  static const double fruitGroupLeft = 220;
+
+  static const double _fruitPansW = fruitCols * binW + (fruitCols - 1) * binGap;
+  static const double _toppingPansW =
+      toppingCols * binW + (toppingCols - 1) * binGap;
+  static const double _pansH = 2 * binH + binGap;
+
+  static const Rect fruitGroup = Rect.fromLTWH(
+    fruitGroupLeft,
+    groupTop,
+    _fruitPansW + 2 * groupPad,
+    groupHeaderH + _pansH + groupPad,
+  );
+  static const Rect toppingGroup = Rect.fromLTWH(
+    fruitGroupLeft + _fruitPansW + 2 * groupPad + groupGap,
+    groupTop,
+    _toppingPansW + 2 * groupPad,
+    groupHeaderH + _pansH + groupPad,
+  );
+
+  /// Header plaque ("MEYVELER" / "SÜSLEMELER") centered in a group's top band.
+  static Rect groupHeader(Rect group) => Rect.fromLTWH(
+    group.left + groupPad,
+    group.top + 4,
+    group.width - 2 * groupPad,
+    groupHeaderH - 6,
+  );
+
+  static Rect _pan(Rect group, int i) => Rect.fromLTWH(
+    group.left + groupPad + (i ~/ 2) * (binW + binGap),
+    group.top + groupHeaderH + (i % 2) * (binH + binGap),
+    binW,
+    binH,
+  );
+
+  static Rect fruitRect(int i) {
+    assert(i >= 0 && i < fruitSlots);
+    return _pan(fruitGroup, i);
   }
+
+  static Rect toppingRect(int i) {
+    assert(i >= 0 && i < toppingSlots);
+    return _pan(toppingGroup, i);
+  }
+
+  /// Pan rect of the item at catalog position [slot] of its [category]
+  /// (fruit or topping).
+  static Rect binRect(IngredientCategory category, int slot) =>
+      category == IngredientCategory.fruit
+      ? fruitRect(slot)
+      : toppingRect(slot);
 
   // ---- Counter: center-right (the star of the scene) ----
   /// Sprite box of the waffle machine (front view, 512x512 art). The visible
@@ -210,7 +263,8 @@ abstract final class Layout {
     'trash': trashButton,
     'cups': cupsDecor,
     for (var i = 0; i < sauceSlots; i++) 'sauce$i': sauceRect(i),
-    for (var i = 0; i < binSlots; i++) 'bin$i': binRect(i),
+    'fruitGroup': fruitGroup,
+    'toppingGroup': toppingGroup,
   };
 
   /// Ticket-rect (selection tap) for slot [i].
@@ -227,14 +281,12 @@ abstract final class Layout {
       for (var i = 0; i < slotCount; i++) 'ticket$i': ticketRect(i),
     };
     final items = IngredientCatalog.unlocked(unlocked);
-    final bins = items.where(
-      (i) =>
-          i.category == IngredientCategory.fruit ||
-          i.category == IngredientCategory.topping,
-    );
-    var b = 0;
-    for (final i in bins) {
-      rects[i.id] = binRect(b++);
+    for (final c in [IngredientCategory.fruit, IngredientCategory.topping]) {
+      final inGroup = IngredientCatalog.byCategory(c);
+      for (var slot = 0; slot < inGroup.length; slot++) {
+        final i = inGroup[slot];
+        if (unlocked.contains(i.id)) rects[i.id] = binRect(c, slot);
+      }
     }
     var s = 0;
     for (final i in items.where(

@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moba_waffle/data/ingredient_catalog.dart';
 import 'package:moba_waffle/domain/models/ingredient.dart';
+import 'package:moba_waffle/domain/session/order_generator.dart';
 import 'package:moba_waffle/game/components/order_ticket.dart';
 import 'package:moba_waffle/game/layout.dart';
 import 'package:moba_waffle/game/paint_utils.dart';
@@ -40,6 +41,56 @@ void main() {
       }
     });
 
+    test('fruit and topping trays: separate, apart, pans inside own tray', () {
+      expect(Layout.fruitGroup.overlaps(Layout.toppingGroup), isFalse);
+      expect(
+        Layout.toppingGroup.left - Layout.fruitGroup.right,
+        greaterThanOrEqualTo(16),
+      );
+      for (final g in [Layout.fruitGroup, Layout.toppingGroup]) {
+        expect(
+          _frame.contains(g.topLeft) && _frame.contains(g.bottomRight),
+          isTrue,
+        );
+        // header plaque inside the tray, above the pans
+        expect(g.contains(Layout.groupHeader(g).topLeft), isTrue);
+        expect(g.contains(Layout.groupHeader(g).bottomRight), isTrue);
+      }
+      for (var i = 0; i < Layout.fruitSlots; i++) {
+        final r = Layout.fruitRect(i);
+        expect(Layout.fruitGroup.contains(r.topLeft), isTrue, reason: 'f$i');
+        expect(
+          Layout.fruitGroup.contains(r.bottomRight),
+          isTrue,
+          reason: 'f$i',
+        );
+        expect(
+          r.top,
+          greaterThanOrEqualTo(Layout.groupHeader(Layout.fruitGroup).bottom),
+        );
+      }
+      for (var i = 0; i < Layout.toppingSlots; i++) {
+        final r = Layout.toppingRect(i);
+        expect(Layout.toppingGroup.contains(r.topLeft), isTrue, reason: 't$i');
+        expect(
+          Layout.toppingGroup.contains(r.bottomRight),
+          isTrue,
+          reason: 't$i',
+        );
+        expect(
+          r.top,
+          greaterThanOrEqualTo(Layout.groupHeader(Layout.toppingGroup).bottom),
+        );
+      }
+      // trays clear the sauce rack above, the machine/board to the right
+      final rackBottom = Layout.sauceTop + Layout.sauceH + 14;
+      expect(Layout.fruitGroup.top, greaterThanOrEqualTo(rackBottom));
+      expect(Layout.fruitGroup.bottom, lessThanOrEqualTo(Layout.counterFrontY));
+      expect(Layout.toppingGroup.right, lessThan(Layout.machine.left));
+      expect(Layout.toppingGroup.overlaps(Layout.board), isFalse);
+      expect(Layout.fruitGroup.left, greaterThan(Layout.dough.right));
+    });
+
     test('machine and cutting board have a clear gap', () {
       expect(
         Layout.board.top - Layout.machine.bottom,
@@ -61,17 +112,24 @@ void main() {
   });
 
   group('order bubbles', () {
-    // longest possible orders: 4 extras (2 long sauces + 2 long fruit/topping)
-    // + the longest drink
+    // longest possible orders: 5 extras (>=1 fruit, topping, sauce; the two
+    // long sauce names first) + the longest drink
     const longest = [
       [
         'beyaz_cikolata_sos',
         'bitter_sos',
         'hindistan_cevizi',
         'damla_cikolata',
+        'yaban_mersini',
       ],
-      ['bitter_sos', 'antep_sos', 'yaban_mersini', 'hindistan_cevizi'],
-      ['beyaz_cikolata_sos', 'antep_sos', 'damla_cikolata', 'yaban_mersini'],
+      ['bitter_sos', 'antep_sos', 'yaban_mersini', 'hindistan_cevizi', 'muz'],
+      [
+        'beyaz_cikolata_sos',
+        'antep_sos',
+        'damla_cikolata',
+        'yaban_mersini',
+        'antep_parca',
+      ],
     ];
 
     test('3 longest orders: bubbles stay in their column, clear of neighbours and HUD', () {
@@ -137,38 +195,34 @@ void main() {
       }
     });
 
-    test('random orders: bubble content always fits, no truncation', () {
-      if (!hasFont) return;
-      final rng = Random(5);
-      final plain = [
-        for (final i in IngredientCatalog.all)
-          if (i.category == IngredientCategory.fruit ||
-              i.category == IngredientCategory.topping)
-            i.id,
-      ];
-      final sauces = [
-        for (final i in IngredientCatalog.all)
-          if (i.category == IngredientCategory.sauce) i.id,
-      ];
-      final drinks = [
-        for (final i in IngredientCatalog.all)
-          if (i.isDrink) i.id,
-      ];
-      for (var n = 0; n < 300; n++) {
-        final ids = <String>{
-          ...(plain.toList()..shuffle(rng)).take(1 + rng.nextInt(3)),
-          ...(sauces.toList()..shuffle(rng)).take(rng.nextInt(3)),
-        }.take(4).toList();
-        final lay = TicketLayout.of(
-          ids,
-          rng.nextBool() ? drinks[rng.nextInt(drinks.length)] : null,
-        );
-        expect(lay.bodyH, lessThanOrEqualTo(Layout.ticketH), reason: '$ids');
-        for (final r in lay.rows) {
-          expect(r.text.truncated, isFalse, reason: r.id);
+    test(
+      'random generated orders (max band 5 extras + drink): bubble fits',
+      () {
+        if (!hasFont) return;
+        final all = {for (final i in IngredientCatalog.all) i.id};
+        for (var n = 0; n < 600; n++) {
+          final o = OrderGenerator(Random(n))
+              .generate(id: n, unlockedIds: all, minExtras: 4, maxExtras: 5);
+          final lay = TicketLayout.of(o.extras, o.drinkId);
+          expect(lay.bodyH, lessThanOrEqualTo(Layout.ticketH), reason: '$o');
+          for (final r in lay.rows) {
+            expect(r.text.truncated, isFalse, reason: r.id);
+            expect(
+              r.text.fontSize,
+              greaterThanOrEqualTo(Layout.ticketTextMinSize),
+              reason: r.id,
+            );
+          }
+          if (lay.drinkText != null) {
+            expect(lay.drinkText!.truncated, isFalse);
+            expect(
+              lay.drinkText!.fontSize,
+              greaterThanOrEqualTo(Layout.ticketTextMinSize),
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
     test(
       'customers sit under their own bubble and clear of the neighbours',
@@ -192,6 +246,21 @@ void main() {
           isFalse,
           reason: e.path,
         );
+      }
+    });
+
+    test('no catalog name is split mid-word in the bubble drink label', () {
+      if (!hasFont) return;
+      for (final i in IngredientCatalog.all.where((i) => i.isDrink)) {
+        final name = Tr.ingredientNames[i.id]!;
+        final f = fitLabel(
+          name,
+          size: 16,
+          maxWidth: TicketLayout.drinkTextWidth,
+        );
+        final words = name.split(' ').length;
+        final lines = f.painter.computeLineMetrics().length;
+        expect(lines, lessThanOrEqualTo(words), reason: '$name split mid-word');
       }
     });
 

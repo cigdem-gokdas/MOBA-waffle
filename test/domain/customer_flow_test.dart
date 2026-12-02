@@ -238,16 +238,16 @@ void main() {
 
     test('complexity bands', () {
       expect(DifficultyController(initial: 0.1).complexityRange(), (
-        min: 1,
-        max: 2,
-      ));
-      expect(DifficultyController(initial: 0.5).complexityRange(), (
-        min: 1,
+        min: 3,
         max: 3,
       ));
-      expect(DifficultyController(initial: 0.9).complexityRange(), (
-        min: 2,
+      expect(DifficultyController(initial: 0.5).complexityRange(), (
+        min: 3,
         max: 4,
+      ));
+      expect(DifficultyController(initial: 0.9).complexityRange(), (
+        min: 4,
+        max: 5,
       ));
     });
 
@@ -586,14 +586,14 @@ void main() {
         difficulty: DifficultyController(initial: 0.95),
       );
       toService(high);
-      expect(high.customers.first.order.extras.length, greaterThanOrEqualTo(2));
+      expect(high.customers.first.order.extras.length, greaterThanOrEqualTo(4));
       final low = GameSession(
         unlockedIds: IngredientCatalog.defaultUnlockedIds,
         random: Random(3),
         difficulty: DifficultyController(initial: 0.0),
       );
       toService(low);
-      expect(low.customers.first.order.extras.length, inInclusiveRange(1, 2));
+      expect(low.customers.first.order.extras.length, inInclusiveRange(3, 3));
     });
   });
 }

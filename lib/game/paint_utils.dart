@@ -136,10 +136,24 @@ LabelFit fitLabel(
     maxLines: lines,
   )..layout(maxWidth: maxWidth);
 
+  // TextPainter silently splits a word that is wider than the box (e.g.
+  // "Limona/ta"), so check each word on its own at the candidate size.
+  final words = s.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  bool wordTooWide(double fs) => words.any((w) {
+    final p = TextPainter(
+      text: TextSpan(
+        text: w,
+        style: gameTextStyle(size: fs, color: color, weight: weight),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return p.width > maxWidth + 0.5;
+  });
+
   bool bad(TextPainter t) =>
       t.didExceedMaxLines ||
-      // a single word wider than the box would break mid-word
-      t.computeLineMetrics().any((m) => m.width > maxWidth + 0.5) ||
+      wordTooWide(t.text!.style!.fontSize!) ||
       (maxHeight != null && t.height > maxHeight);
 
   // Prefer one line when it still reads at (almost) the full size; otherwise

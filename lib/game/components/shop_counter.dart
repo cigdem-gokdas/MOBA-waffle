@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 
 import '../../data/ingredient_catalog.dart';
 import '../../domain/models/ingredient.dart';
+import '../../l10n/strings_tr.dart';
 import '../layout.dart';
 import '../paint_utils.dart';
 import '../scene_art.dart';
@@ -25,7 +26,6 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
   Sprite? _cupSmall;
   Sprite? _cupLarge;
   int _sauces = -1;
-  int _bins = -1;
   Picture? _pic;
   Rect? _picRect;
 
@@ -42,19 +42,6 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
           .length;
     }
     return _sauces;
-  }
-
-  int get binCount {
-    if (_bins < 0) {
-      _bins = IngredientCatalog.unlocked(game.session.unlockedIds)
-          .where(
-            (i) =>
-                i.category == IngredientCategory.fruit ||
-                i.category == IngredientCategory.topping,
-          )
-          .length;
-    }
-    return _bins;
   }
 
   /// The counter is static: drawn once into a cached picture.
@@ -204,40 +191,142 @@ class ShopCounter extends PositionComponent with HasGameReference<WaffleGame> {
       );
     }
 
-    _emptyPans(canvas);
+    _trays(canvas);
     _sauceRack(canvas);
     _cups(canvas);
   }
 
-  /// Covered (closed) pans in the bin slots that are not unlocked yet, so
-  /// the counter is always one continuous built-in row of pans.
-  void _emptyPans(Canvas canvas) {
-    for (var i = binCount; i < Layout.binSlots; i++) {
-      final r = Layout.binRect(i);
-      final inner = panFrame(canvas, r);
-      canvas.drawRRect(rr(inner, 8), Paint()..color = const Color(0xFFA9B6BF));
-      canvas.drawRRect(
-        rr(inner.deflate(6), 6),
-        Paint()
-          ..color = kMetalLight
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      // lid handle + rivets
-      inkRRect(
-        canvas,
-        rr(Rect.fromCenter(center: inner.center, width: 46, height: 11), 5),
-        kMetalDark,
-        stroke: 2.5,
-      );
-      for (final c in [
-        inner.topLeft + const Offset(14, 14),
-        inner.topRight + const Offset(-14, 14),
-        inner.bottomLeft + const Offset(14, -14),
-        inner.bottomRight + const Offset(-14, -14),
-      ]) {
-        canvas.drawCircle(c, 3, Paint()..color = kMetalDark);
+  /// The two trays (MEYVELER / SÜSLEMELER): a tinted wooden-rimmed frame with
+  /// a lit header plaque, the sunk-in pans' recess and closed lids in the
+  /// slots that are not unlocked yet (each in its own group).
+  void _trays(Canvas canvas) {
+    final unlocked = game.session.unlockedIds;
+    _tray(
+      canvas,
+      Layout.fruitGroup,
+      Tr.fruitsSign,
+      wood: const Color(0xFF8DB063),
+      woodDark: const Color(0xFF4F7A33),
+      plaque: const Color(0xFF3D9A4A),
+    );
+    _tray(
+      canvas,
+      Layout.toppingGroup,
+      Tr.toppingsSign,
+      wood: const Color(0xFFE79BB8),
+      woodDark: const Color(0xFFA9457A),
+      plaque: const Color(0xFFC2459A),
+    );
+    for (final c in [IngredientCategory.fruit, IngredientCategory.topping]) {
+      final inGroup = IngredientCatalog.byCategory(c);
+      for (var slot = 0; slot < inGroup.length; slot++) {
+        if (!unlocked.contains(inGroup[slot].id)) {
+          _closedPan(canvas, Layout.binRect(c, slot));
+        }
       }
+    }
+  }
+
+  void _tray(
+    Canvas canvas,
+    Rect g,
+    String title, {
+    required Color wood,
+    required Color woodDark,
+    required Color plaque,
+  }) {
+    final frame = rr(g, 16);
+    dropShadow(canvas, frame, dy: 7, blur: 8, alpha: 0.4);
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..shader = Gradient.linear(g.topCenter, g.bottomCenter, [
+          wood,
+          woodDark,
+        ]),
+    );
+    // wood grain
+    final grain = Paint()
+      ..color = kInkLine.withValues(alpha: 0.16)
+      ..strokeWidth = 2;
+    canvas.save();
+    canvas.clipRRect(frame);
+    for (var y = g.top + 10; y < g.bottom; y += 11) {
+      canvas.drawLine(Offset(g.left, y), Offset(g.right, y + 1.5), grain);
+    }
+    // soft tint wash over the counter-facing area so each tray reads as a color
+    canvas.drawRect(g, Paint()..color = wood.withValues(alpha: 0.18));
+    canvas.restore();
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..color = kInkLine
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.5
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawRRect(
+      rr(g.deflate(4), 13),
+      Paint()
+        ..color = const Color(0x55FFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    // dark inner well behind the pans
+    final well = Rect.fromLTWH(
+      g.left + Layout.groupPad - 3,
+      g.top + Layout.groupHeaderH - 3,
+      g.width - 2 * (Layout.groupPad - 3),
+      g.height - Layout.groupHeaderH - (Layout.groupPad - 3) * 1,
+    );
+    canvas.drawRRect(rr(well, 10), Paint()..color = const Color(0x99000000));
+    // lit header plaque
+    final sign = Layout.groupHeader(g);
+    canvas.drawRRect(
+      rr(sign.inflate(3), 12),
+      Paint()
+        ..color = plaque.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    inkRRect(canvas, rr(sign, 9), plaque, stroke: 3.5);
+    canvas.drawRRect(
+      rr(Rect.fromLTWH(sign.left + 3, sign.top + 3, sign.width - 6, 7), 5),
+      Paint()..color = const Color(0x44FFFFFF),
+    );
+    drawOutlinedText(
+      canvas,
+      title,
+      sign.center,
+      size: 20,
+      maxWidth: sign.width - 14,
+      outlineWidth: 4,
+    );
+  }
+
+  /// A closed (locked) pan: metal lid with handle + rivets.
+  void _closedPan(Canvas canvas, Rect r) {
+    final inner = panFrame(canvas, r);
+    canvas.drawRRect(rr(inner, 8), Paint()..color = const Color(0xFFA9B6BF));
+    canvas.drawRRect(
+      rr(inner.deflate(6), 6),
+      Paint()
+        ..color = kMetalLight
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    inkRRect(
+      canvas,
+      rr(Rect.fromCenter(center: inner.center, width: 46, height: 11), 5),
+      kMetalDark,
+      stroke: 2.5,
+    );
+    for (final c in [
+      inner.topLeft + const Offset(14, 14),
+      inner.topRight + const Offset(-14, 14),
+      inner.bottomLeft + const Offset(14, -14),
+      inner.bottomRight + const Offset(-14, -14),
+    ]) {
+      canvas.drawCircle(c, 3, Paint()..color = kMetalDark);
     }
   }
 
