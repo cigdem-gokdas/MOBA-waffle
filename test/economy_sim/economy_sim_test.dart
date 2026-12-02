@@ -94,6 +94,12 @@ class _Bot {
       }
       return;
     }
+    if (s.machineStatus == MachineStatus.empty) {
+      // Pre-cook the next waffle while this one is being topped.
+      s.tapMachine();
+      _nextAt = s.elapsed + _tapDelay();
+      return;
+    }
     if (waiting.isEmpty) {
       _nextAt = s.elapsed + 0.3;
       return;

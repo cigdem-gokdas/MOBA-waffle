@@ -129,17 +129,61 @@ void main() {
       expect(s.machineStatus, MachineStatus.cooked);
     });
 
-    test(
-      'cooked waffle moves to board; cannot start while board holds one',
-      () {
+    test('cooking can start while the board holds a waffle', () {
+      final s = newSession();
+      toService(s);
+      putWaffleOnBoard(s);
+      s.tapIngredient('muz');
+      expect(s.tapMachine(), CommandResult.accepted);
+      advance(s, 3.99);
+      expect(s.machineStatus, MachineStatus.cooking);
+      advance(s, 0.01);
+      expect(s.machineStatus, MachineStatus.cooked);
+      expect(s.board.hasWaffle, isTrue);
+      expect(s.board.extras, {'muz'});
+    });
+
+    test('cooked machine + busy board: rejected, nothing changes', () {
+      final s = newSession();
+      toService(s);
+      putWaffleOnBoard(s);
+      s.tapIngredient('muz');
+      s.tapMachine();
+      advance(s, 4.0);
+      expect(s.tapMachine(), CommandResult.boardOccupied);
+      expect(s.machineStatus, MachineStatus.cooked);
+      expect(s.board.extras, {'muz'});
+      advance(s, 30);
+      expect(s.machineStatus, MachineStatus.cooked);
+    });
+
+    for (final how in ['serve correct', 'serve incorrect', 'trash']) {
+      test('waiting waffle moves to board after $how', () {
         final s = newSession();
         toService(s);
-        putWaffleOnBoard(s);
+        s.selectCustomer(s.customers.first.id);
+        if (how == 'serve correct') {
+          prepareCorrectOrder(s);
+        } else {
+          putWaffleOnBoard(s);
+          if (how == 'serve incorrect') s.tapIngredient('muz');
+        }
+        s.tapMachine();
+        advance(s, 4.0);
+        expect(s.machineStatus, MachineStatus.cooked);
+        if (how == 'trash') {
+          s.trash();
+        } else {
+          s.serve();
+        }
+        expect(s.board.hasWaffle, isFalse);
+        expect(s.machineStatus, MachineStatus.cooked); // untouched
+        expect(s.tapMachine(), CommandResult.accepted);
         expect(s.board.hasWaffle, isTrue);
+        expect(s.board.extras, isEmpty);
         expect(s.machineStatus, MachineStatus.empty);
-        expect(s.tapMachine(), CommandResult.boardOccupied);
-      },
-    );
+      });
+    }
 
     test('machine works during prep; cooked waffle can be moved to board', () {
       final s = newSession();
@@ -202,14 +246,14 @@ void main() {
       putWaffleOnBoard(s);
       s.tapIngredient('muz');
       s.tapDrink('su');
-      s.tapMachine(); // board occupied -> rejected, machine stays empty
+      s.tapMachine(); // cooks the next waffle
       expect(s.trash(), CommandResult.accepted);
       expect(s.board.hasWaffle, isFalse);
       expect(s.board.extras, isEmpty);
       expect(s.selectedDrink, isNull);
       expect(s.stats.incorrect, 0);
       expect(s.trash(), CommandResult.nothingToClear);
-      expect(s.tapMachine(), CommandResult.accepted); // can cook again
+      expect(s.machineStatus, MachineStatus.cooking); // machine untouched
     });
   });
 

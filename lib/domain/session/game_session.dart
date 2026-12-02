@@ -307,11 +307,12 @@ class GameSession {
       case MachineStatus.cooking:
         return CommandResult.machineBusy;
       case MachineStatus.empty:
-        if (board.hasWaffle) return CommandResult.boardOccupied;
+        // The next waffle may cook while the board is busy.
         machineStatus = MachineStatus.cooking;
         cookStartedAt = elapsed;
         return CommandResult.accepted;
       case MachineStatus.cooked:
+        // The cooked waffle waits in the machine until the board is free.
         if (board.hasWaffle) return CommandResult.boardOccupied;
         board.hasWaffle = true;
         machineStatus = MachineStatus.empty;

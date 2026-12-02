@@ -22,7 +22,7 @@ abstract final class Tr {
   static const String ready = 'Hazır!';
   static const String dough = 'Hamur';
   static const String hintNeedWaffle = 'Önce waffle gerekli';
-  static const String hintBoardBusy = 'Tahta dolu';
+  static const String hintBoardBusy = 'Önce tahtadaki waffle\'ı servis et';
   static const String hintMachineBusy = 'Waffle pişiyor';
   static const String hintAlreadyAdded = 'Zaten eklendi';
   static const String hintNoCustomer = 'Müşteri yok';
