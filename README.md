@@ -15,6 +15,8 @@ Bir waffle tezgâhının arkasındasın. Müşteri geliyor, siparişini açıyor
 
 *Oyunun kendi ekranları: servis, hazırlık ve yakından tahta.*
 
+**[Tarayıcıda oyna](https://cigdem-gokdas.github.io/MOBA-waffle/)**, telefonda yan çevir. Android için [APK](https://github.com/cigdem-gokdas/MOBA-waffle/releases) da var.
+
 ## Nasıl oynanır?
 
 1. **Hazırlan.** İlk 15 saniyede malzemeleri doldur.
